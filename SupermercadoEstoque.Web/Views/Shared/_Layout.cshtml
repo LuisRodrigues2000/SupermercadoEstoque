@@ -1,0 +1,149 @@
+﻿<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <!-- Meta tags essenciais para responsividade e encoding -->
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+
+    <!-- Título dinâmico da página -->
+    <title>@ViewData["Title"] - Sistema de Estoque</title>
+
+    <!-- Bootstrap 5.3 CSS via CDN para styling moderno -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+
+    <!-- Bootstrap Icons para iconografia consistente -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.0/font/bootstrap-icons.css" rel="stylesheet">
+
+    <!-- CSS personalizado da aplicação -->
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/SupermercadoEstoque.Web.styles.css" asp-append-version="true" />
+</head>
+<body>
+    <!-- ================================ -->
+    <!-- HEADER: Barra de Navegação Principal -->
+    <!-- ================================ -->
+    <header>
+        <nav class="navbar navbar-expand-lg navbar-dark bg-primary">
+            <div class="container">
+                <!-- Logo/Brand da aplicação -->
+                <a class="navbar-brand fw-bold" href="@Url.Action("Index", "Home")">
+                    <i class="bi bi-shop me-2"></i>Sistema de Estoque
+                </a>
+
+                <!-- Botão hamburger para mobile (responsive) -->
+                <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
+                    <span class="navbar-toggler-icon"></span>
+                </button>
+
+                <!-- Menu de navegação principal -->
+                <div class="collapse navbar-collapse" id="navbarNav">
+                    <ul class="navbar-nav me-auto">
+                        <!-- Link para Dashboard -->
+                        <li class="nav-item">
+                            <a class="nav-link" href="@Url.Action("Index", "Home")">
+                                <i class="bi bi-house-door me-1"></i>Dashboard
+                            </a>
+                        </li>
+
+                        <!-- Link para Gestão de Produtos -->
+                        <li class="nav-item">
+                            <a class="nav-link" href="@Url.Action("Index", "Produtos")">
+                                <i class="bi bi-box-seam me-1"></i>Produtos
+                            </a>
+                        </li>
+
+                        <!-- Link para Movementações -->
+                        <li class="nav-item">
+                            <a class="nav-link" asp-area="" asp-controller="Movimentacoes" asp-action="Index">
+                                <i class="bi bi-arrow-left-right me-1"></i>Movimentações
+                            </a>
+                        </li>
+
+
+                        <!-- Dropdown para Relatórios (futuro) -->
+                        <li class="nav-item dropdown">
+                            <a class="nav-link dropdown-toggle" href="#" role="button" data-bs-toggle="dropdown">
+                                <i class="bi bi-graph-up me-1"></i>Relatórios
+                            </a>
+                            <ul class="dropdown-menu">
+                                <li><a class="dropdown-item" href="#"><i class="bi bi-file-earmark-text me-2"></i>Estoque Atual</a></li>
+                                <li><a class="dropdown-item" href="#"><i class="bi bi-exclamation-triangle me-2"></i>Produtos em Falta</a></li>
+                                <li><hr class="dropdown-divider"></li>
+                                <li><a class="dropdown-item" href="#"><i class="bi bi-arrow-repeat me-2"></i>Movimentações</a></li>
+                            </ul>
+                        </li>
+                    </ul>
+
+                    <!-- Menu do usuário (lado direito) -->
+                    <ul class="navbar-nav">
+                        <li class="nav-item dropdown">
+                            <a class="nav-link dropdown-toggle" href="#" role="button" data-bs-toggle="dropdown">
+                                <i class="bi bi-person-circle me-1"></i>Usuário
+                            </a>
+                            <ul class="dropdown-menu">
+                                <li><a class="dropdown-item" href="#"><i class="bi bi-gear me-2"></i>Configurações</a></li>
+                                <li><hr class="dropdown-divider"></li>
+                                <li><a class="dropdown-item" href="#"><i class="bi bi-box-arrow-right me-2"></i>Sair</a></li>
+                            </ul>
+                        </li>
+                    </ul>
+                </div>
+            </div>
+        </nav>
+    </header>
+
+    <!-- ================================ -->
+    <!-- MAIN: Conteúdo Principal da Página -->
+    <!-- ================================ -->
+    <main role="main" class="flex-grow-1">
+        <!-- Container responsivo com padding para breathing room -->
+        <div class="container mt-4">
+            <!-- Área onde cada view específica será renderizada -->
+            @RenderBody()
+        </div>
+    </main>
+
+    <!-- ================================ -->
+    <!-- FOOTER: Rodapé da Aplicação -->
+    <!-- ================================ -->
+    <footer class="bg-light mt-5">
+        <div class="container py-4">
+            <div class="row">
+                <!-- Informações da empresa/sistema -->
+                <div class="col-md-6">
+                    <h6 class="text-muted">Sistema de Gestão de Estoque</h6>
+                    <p class="text-muted small mb-0">
+                        Desenvolvido para controle eficiente de produtos e movimentações.
+                    </p>
+                </div>
+
+                <!-- Links úteis -->
+                <div class="col-md-6 text-end">
+                    <p class="text-muted small mb-0">
+                        <a href="@Url.Action("Privacy", "Home")" class="text-decoration-none">Política de Privacidade</a> |
+                        <a href="#" class="text-decoration-none">Suporte</a>
+                    </p>
+                    <p class="text-muted small mb-0">
+                        &copy; @DateTime.Now.Year - Sistema de Estoque v1.0
+                    </p>
+                </div>
+            </div>
+        </div>
+    </footer>
+
+    <!-- ================================ -->
+    <!-- SCRIPTS: JavaScript essenciais -->
+    <!-- ================================ -->
+    <!-- Bootstrap 5.3 JS Bundle (inclui Popper.js) -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+
+    <!-- jQuery (se necessário para funcionalidades específicas) -->
+    <script src="https://code.jquery.com/jquery-3.7.0.min.js"></script>
+
+    <!-- Scripts customizados da aplicação -->
+    <script src="~/js/site.js" asp-append-version="true"></script>
+
+    <!-- Seção para scripts específicos de cada página -->
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

@@ -1,0 +1,460 @@
+﻿@model SupermercadoEstoque.Infrastructure.Models.Produto
+
+@{
+    ViewData["Title"] = "Detalhes do Produto";
+}
+
+<!-- ================================ -->
+<!-- HEADER DA PÁGINA: Breadcrumb e título -->
+<!-- ================================ -->
+<div class="row mb-4">
+    <div class="col-12">
+        <!-- Breadcrumb para navegação -->
+        <nav aria-label="breadcrumb">
+            <ol class="breadcrumb">
+                <li class="breadcrumb-item">
+                    <a href="@Url.Action("Index", "Home")" class="text-decoration-none">
+                        <i class="bi bi-house-door me-1"></i>Dashboard
+                    </a>
+                </li>
+                <li class="breadcrumb-item">
+                    <a href="@Url.Action("Index")" class="text-decoration-none">
+                        <i class="bi bi-box-seam me-1"></i>Produtos
+                    </a>
+                </li>
+                <li class="breadcrumb-item active" aria-current="page">@(Model?.Nome ?? "Produto")</li>
+            </ol>
+        </nav>
+
+        <!-- Header principal com informações do produto -->
+        <div class="d-flex justify-content-between align-items-start flex-wrap">
+            <div class="mb-3 mb-md-0">
+                <h1 class="h3 mb-2">
+                    <i class="bi bi-eye text-info me-2"></i>@(Model?.Nome ?? "Produto")
+                </h1>
+                <div class="d-flex align-items-center gap-3 flex-wrap">
+                    <span class="text-muted">
+                        <i class="bi bi-hash me-1"></i><strong>Código:</strong> @(Model?.Codigo ?? "N/A")
+                    </span>
+                    <span class="badge @(Model?.Ativo == true ? "bg-success" : "bg-secondary") fs-6">
+                        <i class="bi bi-@(Model?.Ativo == true ? "check-circle" : "pause-circle") me-1"></i>
+                        @(Model?.Ativo == true ? "Ativo" : "Inativo")
+                    </span>
+
+                    <!-- Badge de status do estoque -->
+                    @if (Model?.QuantidadeEstoque == 0)
+                    {
+                        <span class="badge bg-danger fs-6">
+                            <i class="bi bi-x-circle me-1"></i>Sem Estoque
+                        </span>
+                    }
+                    else if (Model?.QuantidadeEstoque <= Model?.EstoqueMinimo)
+                    {
+                        <span class="badge bg-warning text-dark fs-6">
+                            <i class="bi bi-exclamation-triangle me-1"></i>Estoque Baixo
+                        </span>
+                    }
+                    else
+                    {
+                        <span class="badge bg-success fs-6">
+                            <i class="bi bi-check-circle me-1"></i>Estoque Normal
+                        </span>
+                    }
+                </div>
+            </div>
+
+            <!-- Botões de ação -->
+            <div class="btn-group">
+                <a href="@Url.Action("Edit", new { id = Model?.Id })" class="btn btn-warning">
+                    <i class="bi bi-pencil me-1"></i>Editar
+                </a>
+                <button type="button" class="btn btn-outline-danger" data-bs-toggle="modal" data-bs-target="#deleteModal">
+                    <i class="bi bi-trash me-1"></i>Excluir
+                </button>
+                <a href="@Url.Action("Index")" class="btn btn-outline-secondary">
+                    <i class="bi bi-arrow-left me-1"></i>Voltar
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- ================================ -->
+<!-- LAYOUT PRINCIPAL: Informações do produto -->
+<!-- ================================ -->
+<div class="row">
+    <!-- ================================ -->
+    <!-- COLUNA PRINCIPAL: Detalhes completos -->
+    <!-- ================================ -->
+    <div class="col-lg-8">
+        <!-- Card: Informações Gerais -->
+        <div class="card border-0 shadow-sm mb-4">
+            <div class="card-header bg-transparent border-0 py-3">
+                <h5 class="mb-0">
+                    <i class="bi bi-info-circle text-primary me-2"></i>Informações Gerais
+                </h5>
+            </div>
+            <div class="card-body">
+                <div class="row g-4">
+                    <!-- Nome completo -->
+                    <div class="col-md-8">
+                        <label class="form-label text-muted small fw-semibold">NOME DO PRODUTO</label>
+                        <div class="form-control-plaintext fw-semibold fs-5">@(Model?.Nome ?? "N/A")</div>
+                    </div>
+
+                    <!-- Código -->
+                    <div class="col-md-4">
+                        <label class="form-label text-muted small fw-semibold">CÓDIGO</label>
+                        <div class="form-control-plaintext">
+                            <span class="badge bg-light text-dark fs-6">
+                                <i class="bi bi-hash me-1"></i>@(Model?.Codigo ?? "N/A")
+                            </span>
+                        </div>
+                    </div>
+
+                    <!-- Descrição -->
+                    @if (!string.IsNullOrEmpty(Model?.Descricao))
+                    {
+                        <div class="col-12">
+                            <label class="form-label text-muted small fw-semibold">DESCRIÇÃO</label>
+                            <div class="form-control-plaintext">@Model.Descricao</div>
+                        </div>
+                    }
+
+                    <!-- Categoria e Unidade -->
+                    <div class="col-md-6">
+                        <label class="form-label text-muted small fw-semibold">CATEGORIA</label>
+                        <div class="form-control-plaintext">
+                            <span class="badge bg-primary bg-opacity-10 text-primary fs-6">
+                                <i class="bi bi-tag me-1"></i>@(Model?.Categoria ?? "N/A")
+                            </span>
+                        </div>
+                    </div>
+
+                    <div class="col-md-6">
+                        <label class="form-label text-muted small fw-semibold">UNIDADE DE MEDIDA</label>
+                        <div class="form-control-plaintext">
+                            <span class="badge bg-secondary bg-opacity-10 text-secondary fs-6">@(Model?.UnidadeMedida ?? "N/A")</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Card: Informações Financeiras -->
+        <div class="card border-0 shadow-sm mb-4">
+            <div class="card-header bg-transparent border-0 py-3">
+                <h5 class="mb-0">
+                    <i class="bi bi-currency-dollar text-success me-2"></i>Informações Financeiras
+                </h5>
+            </div>
+            <div class="card-body">
+                <div class="row g-4">
+                    <!-- Preços -->
+                    <div class="col-md-4">
+                        <label class="form-label text-muted small fw-semibold">PREÇO DE CUSTO</label>
+                        <div class="form-control-plaintext">
+                            <div class="h4 text-danger mb-0">R$ @(Model?.PrecoCusto.ToString("N2") ?? "0,00")</div>
+                        </div>
+                    </div>
+
+                    <div class="col-md-4">
+                        <label class="form-label text-muted small fw-semibold">PREÇO DE VENDA</label>
+                        <div class="form-control-plaintext">
+                            <div class="h4 text-success mb-0">R$ @(Model?.PrecoVenda.ToString("N2") ?? "0,00")</div>
+                        </div>
+                    </div>
+
+                    <!-- Margem calculada -->
+                    <div class="col-md-4">
+                        <label class="form-label text-muted small fw-semibold">MARGEM DE LUCRO</label>
+                        <div class="form-control-plaintext">
+                            @{
+                                var precoCusto = Model?.PrecoCusto ?? 0;
+                                var precoVenda = Model?.PrecoVenda ?? 0;
+                                var margem = precoVenda - precoCusto;
+                                var percentualMargem = precoCusto > 0 ? (margem / precoCusto * 100) : 0;
+                                var corMargem = percentualMargem >= 30 ? "success" : percentualMargem >= 15 ? "info" : percentualMargem >= 5 ? "warning" : "danger";
+                            }
+                            <div class="h4 text-@corMargem mb-0">@percentualMargem.ToString("N1")%</div>
+                            <small class="text-muted">R$ @margem.ToString("N2") por unidade</small>
+                        </div>
+                    </div>
+
+                    <!-- Valor total em estoque -->
+                    <div class="col-12">
+                        <div class="bg-light rounded p-3">
+                            <div class="row">
+                                <div class="col-md-6">
+                                    <label class="form-label text-muted small fw-semibold">VALOR EM ESTOQUE (CUSTO)</label>
+                                    <div class="h5 text-danger mb-0">
+                                        R$ @(((Model?.QuantidadeEstoque ?? 0) * (Model?.PrecoCusto ?? 0)).ToString("N2"))
+                                    </div>
+                                </div>
+                                <div class="col-md-6">
+                                    <label class="form-label text-muted small fw-semibold">VALOR EM ESTOQUE (VENDA)</label>
+                                    <div class="h5 text-success mb-0">
+                                        R$ @(((Model?.QuantidadeEstoque ?? 0) * (Model?.PrecoVenda ?? 0)).ToString("N2"))
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Card: Histórico de Movimentações (se existir) -->
+        @if (Model?.MovimentacoesEstoque?.Any() == true)
+        {
+            <div class="card border-0 shadow-sm mb-4">
+                <div class="card-header bg-transparent border-0 py-3">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <h5 class="mb-0">
+                            <i class="bi bi-arrow-left-right text-info me-2"></i>Últimas Movimentações
+                        </h5>
+                        <span class="badge bg-info">@Model.MovimentacoesEstoque.Count() movimentações</span>
+                    </div>
+                </div>
+                <div class="card-body p-0">
+                    <div class="table-responsive">
+                        <table class="table table-sm table-hover mb-0">
+                            <thead class="bg-light">
+                                <tr>
+                                    <th class="border-0 px-3 py-2">Data</th>
+                                    <th class="border-0 px-3 py-2">Tipo</th>
+                                    <th class="border-0 px-3 py-2 text-center">Quantidade</th>
+                                    <th class="border-0 px-3 py-2">Motivo</th>
+                                    <th class="border-0 px-3 py-2">Responsável</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach (var mov in Model.MovimentacoesEstoque.OrderByDescending(m => m.DataMovimentacao).Take(10))
+                                {
+                                    <tr>
+                                        <td class="px-3 py-2">
+                                            <small>@(mov?.DataMovimentacao.ToString("dd/MM/yyyy HH:mm") ?? "N/A")</small>
+                                        </td>
+                                        <td class="px-3 py-2">
+                                            @{
+                                                var tipoText = mov?.TipoMovimentacao == 1 ? "Entrada" : "Saída";
+                                                var tipoCor = mov?.TipoMovimentacao == 1 ? "success" : "danger";
+                                                var tipoIcon = mov?.TipoMovimentacao == 1 ? "arrow-up" : "arrow-down";
+                                            }
+                                            <span class="badge bg-@tipoCor bg-opacity-10 text-@tipoCor">
+                                                <i class="bi bi-@tipoIcon me-1"></i>@tipoText
+                                            </span>
+                                        </td>
+                                        <td class="px-3 py-2 text-center">
+                                            <strong class="text-@tipoCor">
+                                                @(mov?.TipoMovimentacao == 1 ? "+" : "-")@(mov?.Quantidade.ToString("N0") ?? "0")
+                                            </strong>
+                                        </td>
+                                        <td class="px-3 py-2">
+                                            <small>@(mov?.Motivo ?? "N/A")</small>
+                                        </td>
+                                        <td class="px-3 py-2">
+                                            <small>@(mov?.UsuarioResponsavel ?? "N/A")</small>
+                                        </td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        }
+    </div>
+
+    <!-- ================================ -->
+    <!-- COLUNA LATERAL: Informações de estoque e controle -->
+    <!-- ================================ -->
+    <div class="col-lg-4">
+        <!-- Card: Status do Estoque -->
+        <div class="card border-0 shadow-sm mb-4">
+            <div class="card-header bg-transparent border-0 py-3">
+                <h5 class="mb-0">
+                    <i class="bi bi-boxes text-warning me-2"></i>Situação do Estoque
+                </h5>
+            </div>
+            <div class="card-body text-center">
+                <!-- Quantidade atual - grande destaque -->
+                <div class="mb-4">
+                    @{
+                        var quantidadeEstoque = Model?.QuantidadeEstoque ?? 0;
+                        var estoqueMinimo = Model?.EstoqueMinimo ?? 0;
+                        var corQuantidade = quantidadeEstoque == 0 ? "text-danger" : quantidadeEstoque <= estoqueMinimo ? "text-warning" : "text-success";
+                    }
+                    <div class="display-4 fw-bold @corQuantidade">
+                        @quantidadeEstoque.ToString("N0")
+                    </div>
+                    <div class="text-muted">@(Model?.UnidadeMedida ?? "UN") em estoque</div>
+                </div>
+
+                <!-- Indicador visual de estoque -->
+                <div class="mb-3">
+                    @{
+                        var porcentagemEstoque = estoqueMinimo > 0 ? (quantidadeEstoque / (double)estoqueMinimo * 100) : 100;
+                        var corBarra = porcentagemEstoque >= 100 ? "success" : porcentagemEstoque >= 50 ? "warning" : "danger";
+                    }
+                    <div class="progress mb-2" style="height: 10px;">
+                        <div class="progress-bar bg-@corBarra" role="progressbar"
+                             style="width: @Math.Min(porcentagemEstoque, 100)%">
+                        </div>
+                    </div>
+                    <small class="text-muted">
+                        Estoque mínimo: @estoqueMinimo @(Model?.UnidadeMedida ?? "UN")
+                    </small>
+                </div>
+
+                <!-- Alertas baseados no estoque -->
+                @if (quantidadeEstoque == 0)
+                {
+                    <div class="alert alert-danger">
+                        <i class="bi bi-exclamation-triangle-fill me-2"></i>
+                        <strong>Produto sem estoque!</strong><br>
+                        <small>Necessário reposição urgente</small>
+                    </div>
+                }
+                else if (quantidadeEstoque <= estoqueMinimo)
+                {
+                    <div class="alert alert-warning">
+                        <i class="bi bi-exclamation-triangle-fill me-2"></i>
+                        <strong>Estoque baixo!</strong><br>
+                        <small>Recomenda-se reposição</small>
+                    </div>
+                }
+                else
+                {
+                    <div class="alert alert-success">
+                        <i class="bi bi-check-circle-fill me-2"></i>
+                        <strong>Estoque adequado</strong><br>
+                        <small>Situação normal</small>
+                    </div>
+                }
+            </div>
+        </div>
+
+        <!-- Card: Informações de Sistema -->
+        <div class="card border-0 shadow-sm mb-4">
+            <div class="card-header bg-transparent border-0 py-3">
+                <h5 class="mb-0">
+                    <i class="bi bi-info-square text-secondary me-2"></i>Informações do Sistema
+                </h5>
+            </div>
+            <div class="card-body">
+                <!-- Datas importantes -->
+                <div class="mb-3">
+                    <label class="form-label text-muted small fw-semibold">DATA DE CADASTRO</label>
+                    <div class="form-control-plaintext small">
+                        <i class="bi bi-calendar-plus me-1 text-success"></i>
+                        @(Model?.DataCadastro?.ToString("dd/MM/yyyy 'às' HH:mm") ?? "N/A")
+                    </div>
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label text-muted small fw-semibold">ÚLTIMA MODIFICAÇÃO</label>
+                    <div class="form-control-plaintext small">
+                        <i class="bi bi-calendar-event me-1 text-info"></i>
+                        @(Model?.DataUltimaAtualizacao?.ToString("dd/MM/yyyy 'às' HH:mm") ?? "N/A")
+                    </div>
+                </div>
+
+                <!-- ID do produto para referência técnica -->
+                <div>
+                    <label class="form-label text-muted small fw-semibold">ID DO PRODUTO</label>
+                    <div class="form-control-plaintext small">
+                        <code class="bg-light px-2 py-1 rounded">#@(Model?.Id ?? 0)</code>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Card: Ações Rápidas -->
+        <div class="card border-0 shadow-sm">
+            <div class="card-header bg-transparent border-0 py-3">
+                <h5 class="mb-0">
+                    <i class="bi bi-lightning text-primary me-2"></i>Ações Rápidas
+                </h5>
+            </div>
+            <div class="card-body">
+                <div class="d-grid gap-2">
+                    <!-- Editar produto -->
+                    <a href="@Url.Action("Edit", new { id = Model?.Id })" class="btn btn-warning">
+                        <i class="bi bi-pencil me-2"></i>Editar Produto
+                    </a>
+
+                    <!-- Adicionar ao estoque (futuro) -->
+                    <button type="button" class="btn btn-success" disabled title="Funcionalidade em desenvolvimento">
+                        <i class="bi bi-plus-circle me-2"></i>Entrada de Estoque
+                    </button>
+
+                    <!-- Retirar do estoque (futuro) -->
+                    <button type="button" class="btn btn-outline-danger" disabled title="Funcionalidade em desenvolvimento">
+                        <i class="bi bi-dash-circle me-2"></i>Saída de Estoque
+                    </button>
+
+                    <hr>
+
+                    <!-- Voltar e excluir -->
+                    <a href="@Url.Action("Index")" class="btn btn-outline-secondary">
+                        <i class="bi bi-arrow-left me-2"></i>Voltar à Lista
+                    </a>
+
+                    <button type="button" class="btn btn-outline-danger" data-bs-toggle="modal" data-bs-target="#deleteModal">
+                        <i class="bi bi-trash me-2"></i>Excluir Produto
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- ================================ -->
+<!-- MODAL: Confirmação de exclusão -->
+<!-- ================================ -->
+<div class="modal fade" id="deleteModal" tabindex="-1" aria-labelledby="deleteModalLabel" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header border-0">
+                <h5 class="modal-title" id="deleteModalLabel">
+                    <i class="bi bi-exclamation-triangle text-warning me-2"></i>Confirmar Exclusão
+                </h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <div class="text-center mb-4">
+                    <i class="bi bi-trash text-danger" style="font-size: 3rem;"></i>
+                </div>
+                <h6 class="text-center mb-3">Deseja realmente excluir este produto?</h6>
+
+                <!-- Informações do produto a ser excluído -->
+                <div class="alert alert-light">
+                    <div class="row">
+                        <div class="col-sm-4"><strong>Produto:</strong></div>
+                        <div class="col-sm-8">@(Model?.Nome ?? "N/A")</div>
+
+                        <div class="col-sm-4"><strong>Código:</strong></div>
+                        <div class="col-sm-8">@(Model?.Codigo ?? "N/A")</div>
+
+                        <div class="col-sm-4"><strong>Estoque atual:</strong></div>
+                        <div class="col-sm-8">@(Model?.QuantidadeEstoque ?? 0) @(Model?.UnidadeMedida ?? "UN")</div>
+                    </div>
+                </div>
+
+                <p class="text-muted small text-center mb-0">
+                    <i class="bi bi-info-circle me-1"></i>
+                    Esta ação marcará o produto como inativo. Ele não aparecerá nas listagens, mas será mantido no sistema para preservar o histórico.
+                </p>
+            </div>
+            <div class="modal-footer border-0">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
+                    <i class="bi bi-x-lg me-1"></i>Cancelar
+                </button>
+                <a href="@Url.Action("Delete", new { id = Model?.Id })" class="btn btn-danger">
+                    <i class="bi bi-trash me-1"></i>Confirmar Exclusão
+                </a>
+            </div>
+        </div>
+    </div>
+</div>

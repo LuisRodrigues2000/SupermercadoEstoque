@@ -1,0 +1,378 @@
+﻿@model IEnumerable<SupermercadoEstoque.Infrastructure.Models.MovimentacaoEstoque>
+
+@{
+    ViewData["Title"] = "Movimentações de Estoque";
+}
+
+<!-- ================================ -->
+<!-- HEADER DA PÁGINA: Título e ações principais -->
+<!-- ================================ -->
+<div class="row mb-4">
+    <div class="col-12">
+        <div class="d-flex justify-content-between align-items-center flex-wrap">
+            <!-- Título principal -->
+            <div class="mb-2 mb-md-0">
+                <h1 class="h3 mb-0">
+                    <i class="bi bi-arrow-left-right text-info me-2"></i>Movimentações de Estoque
+                </h1>
+                <p class="text-muted small mb-0">Histórico completo de entradas e saídas de produtos</p>
+            </div>
+
+            <!-- Botões de ação -->
+            <div class="btn-group">
+                <div class="dropdown">
+                    <button class="btn btn-success dropdown-toggle" type="button" data-bs-toggle="dropdown">
+                        <i class="bi bi-plus-lg me-1"></i>Nova Movimentação
+                    </button>
+                    <ul class="dropdown-menu">
+                        <li>
+                            <a class="dropdown-item" href="@Url.Action("Entrada")">
+                                <i class="bi bi-arrow-up-circle text-success me-2"></i>Entrada de Estoque
+                            </a>
+                        </li>
+                        <li>
+                            <a class="dropdown-item" href="@Url.Action("Saida")">
+                                <i class="bi bi-arrow-down-circle text-danger me-2"></i>Saída de Estoque
+                            </a>
+                        </li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- ================================ -->
+<!-- FILTROS E PESQUISA AVANÇADA -->
+<!-- ================================ -->
+<div class="row mb-4">
+    <div class="col-12">
+        <div class="card border-0 shadow-sm">
+            <div class="card-header bg-transparent border-0 py-3">
+                <h6 class="mb-0">
+                    <i class="bi bi-funnel text-primary me-2"></i>Filtros de Pesquisa
+                </h6>
+            </div>
+            <div class="card-body">
+                <form method="get" class="row g-3">
+                    <!-- Filtro por produto -->
+                    <div class="col-lg-3 col-md-4">
+                        <label for="produtoId" class="form-label small text-muted fw-semibold">PRODUTO</label>
+                        <select name="produtoId" id="produtoId" class="form-select">
+                            <option value="">Todos os produtos</option>
+                            @if (ViewBag.Produtos != null)
+                            {
+                                @foreach (dynamic produto in ViewBag.Produtos)
+                                {
+                                    <option value="@produto.Id" selected="@(ViewBag.ProdutoIdFiltro?.ToString() == produto.Id.ToString() ? "selected" : null)">
+                                        @produto.Nome
+                                    </option>
+                                }
+                            }
+                        </select>
+                    </div>
+
+                    <!-- Filtro por tipo -->
+                    <div class="col-lg-2 col-md-3">
+                        <label for="tipo" class="form-label small text-muted fw-semibold">TIPO</label>
+                        <select name="tipo" id="tipo" class="form-select">
+                            <option value="">Todos os tipos</option>
+                            <option value="1" selected="@(ViewBag.TipoFiltro?.ToString() == "1" ? "selected" : null)">Entrada</option>
+                            <option value="2" selected="@(ViewBag.TipoFiltro?.ToString() == "2" ? "selected" : null)">Saída</option>
+                        </select>
+                    </div>
+
+                    <!-- Data início -->
+                    <div class="col-lg-2 col-md-3">
+                        <label for="dataInicio" class="form-label small text-muted fw-semibold">DATA INÍCIO</label>
+                        <input type="date" name="dataInicio" id="dataInicio" class="form-control"
+                               value="@ViewBag.DataInicioFiltro">
+                    </div>
+
+                    <!-- Data fim -->
+                    <div class="col-lg-2 col-md-3">
+                        <label for="dataFim" class="form-label small text-muted fw-semibold">DATA FIM</label>
+                        <input type="date" name="dataFim" id="dataFim" class="form-control"
+                               value="@ViewBag.DataFimFiltro">
+                    </div>
+
+                    <!-- Botões de ação do filtro -->
+                    <div class="col-lg-3 col-md-9">
+                        <label class="form-label small text-muted fw-semibold">AÇÕES</label>
+                        <div class="btn-group w-100">
+                            <button type="submit" class="btn btn-primary">
+                                <i class="bi bi-search me-1"></i>Filtrar
+                            </button>
+                            <a href="@Url.Action("Index")" class="btn btn-outline-secondary">
+                                <i class="bi bi-arrow-clockwise me-1"></i>Limpar
+                            </a>
+                        </div>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- ================================ -->
+<!-- ESTATÍSTICAS RÁPIDAS -->
+<!-- ================================ -->
+<div class="row mb-4">
+    <div class="col-md-3">
+        <div class="card border-0 bg-light">
+            <div class="card-body py-3">
+                <div class="d-flex align-items-center">
+                    <i class="bi bi-list-ul text-primary fs-4 me-3"></i>
+                    <div>
+                        <small class="text-muted d-block">Total Exibido</small>
+                        <strong class="h6 mb-0">@Model.Count() registros</strong>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-3">
+        <div class="card border-0 bg-light">
+            <div class="card-body py-3">
+                <div class="d-flex align-items-center">
+                    <i class="bi bi-arrow-up-circle text-success fs-4 me-3"></i>
+                    <div>
+                        <small class="text-muted d-block">Entradas</small>
+                        <strong class="h6 mb-0 text-success">
+                            @Model.Where(m => m.TipoMovimentacao == 1).Count()
+                        </strong>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-3">
+        <div class="card border-0 bg-light">
+            <div class="card-body py-3">
+                <div class="d-flex align-items-center">
+                    <i class="bi bi-arrow-down-circle text-danger fs-4 me-3"></i>
+                    <div>
+                        <small class="text-muted d-block">Saídas</small>
+                        <strong class="h6 mb-0 text-danger">
+                            @Model.Where(m => m.TipoMovimentacao == 2).Count()
+                        </strong>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-3">
+        <div class="card border-0 bg-light">
+            <div class="card-body py-3">
+                <div class="d-flex align-items-center">
+                    <i class="bi bi-calculator text-info fs-4 me-3"></i>
+                    <div>
+                        <small class="text-muted d-block">Saldo Período</small>
+                        <strong class="h6 mb-0">
+                            @{
+                                var entradas = Model.Where(m => m.TipoMovimentacao == 1).Sum(m => (int)m.Quantidade);
+                                var saidas = Model.Where(m => m.TipoMovimentacao == 2).Sum(m => (int)m.Quantidade);
+                                var saldo = entradas - saidas;
+                                var corSaldo = saldo >= 0 ? "text-success" : "text-danger";
+                                var sinalSaldo = saldo >= 0 ? "+" : "";
+                            }
+                            <span class="@corSaldo">
+                                @sinalSaldo@saldo.ToString("N0")
+                            </span>
+                        </strong>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- ================================ -->
+<!-- TABELA PRINCIPAL DE MOVIMENTAÇÕES -->
+<!-- ================================ -->
+<div class="row">
+    <div class="col-12">
+        <div class="card border-0 shadow-sm">
+            <div class="card-body p-0">
+                @if (Model.Any())
+                {
+                    <!-- Tabela responsiva -->
+                    <div class="table-responsive">
+                        <table class="table table-hover align-middle mb-0">
+                            <thead class="bg-light">
+                                <tr>
+                                    <th scope="col" class="px-4 py-3 border-0">
+                                        <span class="text-muted small fw-semibold">DATA/HORA</span>
+                                    </th>
+                                    <th scope="col" class="px-3 py-3 border-0">
+                                        <span class="text-muted small fw-semibold">PRODUTO</span>
+                                    </th>
+                                    <th scope="col" class="px-3 py-3 border-0 text-center">
+                                        <span class="text-muted small fw-semibold">TIPO</span>
+                                    </th>
+                                    <th scope="col" class="px-3 py-3 border-0 text-center">
+                                        <span class="text-muted small fw-semibold">QUANTIDADE</span>
+                                    </th>
+                                    <th scope="col" class="px-3 py-3 border-0">
+                                        <span class="text-muted small fw-semibold">MOTIVO</span>
+                                    </th>
+                                    <th scope="col" class="px-4 py-3 border-0">
+                                        <span class="text-muted small fw-semibold">RESPONSÁVEL</span>
+                                    </th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach (var movimentacao in Model)
+                                {
+                                    <tr class="border-bottom">
+                                        <!-- Data e hora -->
+                                        <td class="px-4 py-3">
+                                            <div>
+                                                <div class="fw-semibold">
+                                                    @movimentacao.DataMovimentacao.ToString("dd/MM/yyyy")
+                                                </div>
+                                                <small class="text-muted">
+                                                    @movimentacao.DataMovimentacao.ToString("HH:mm:ss")
+                                                </small>
+                                            </div>
+                                        </td>
+
+                                        <!-- Produto -->
+                                        <td class="px-3 py-3">
+                                            <div class="d-flex align-items-center">
+                                                <div class="flex-shrink-0 me-2">
+                                                    <i class="bi bi-box text-muted"></i>
+                                                </div>
+                                                <div class="flex-grow-1 min-width-0">
+                                                    <div class="fw-semibold text-truncate" style="max-width: 200px;"
+                                                         title="@movimentacao.Produto.Nome">
+                                                        @movimentacao.Produto.Nome
+                                                    </div>
+                                                    <small class="text-muted">
+                                                        #@movimentacao.Produto.Codigo
+                                                    </small>
+                                                </div>
+                                            </div>
+                                        </td>
+
+                                        <!-- Tipo de movimentação -->
+                                        <td class="px-3 py-3 text-center">
+                                            @if (movimentacao.TipoMovimentacao == 1)
+                                            {
+                                                <span class="badge bg-success bg-opacity-10 text-success border border-success">
+                                                    <i class="bi bi-arrow-up me-1"></i>ENTRADA
+                                                </span>
+                                            }
+                                            else
+                                            {
+                                                <span class="badge bg-danger bg-opacity-10 text-danger border border-danger">
+                                                    <i class="bi bi-arrow-down me-1"></i>SAÍDA
+                                                </span>
+                                            }
+                                        </td>
+
+                                        <!-- Quantidade -->
+                                        <td class="px-3 py-3 text-center">
+                                            @{
+                                                var quantidadeFormatada = movimentacao.Quantidade.ToString("N0");
+                                                var sinalQuantidade = movimentacao.TipoMovimentacao == 1 ? "+" : "-";
+                                                var corQuantidade = movimentacao.TipoMovimentacao == 1 ? "text-success" : "text-danger";
+                                            }
+                                            <div class="fw-bold @corQuantidade">
+                                                @sinalQuantidade@quantidadeFormatada
+                                            </div>
+                                            <small class="text-muted">@movimentacao.Produto.UnidadeMedida</small>
+                                        </td>
+
+                                        <!-- Motivo -->
+                                        <td class="px-3 py-3">
+                                            <div class="text-truncate" style="max-width: 200px;" title="@movimentacao.Motivo">
+                                                @movimentacao.Motivo
+                                            </div>
+                                        </td>
+
+                                        <!-- Responsável -->
+                                        <td class="px-4 py-3">
+                                            <div class="d-flex align-items-center">
+                                                <i class="bi bi-person-circle text-muted me-2"></i>
+                                                <span class="small">@movimentacao.UsuarioResponsavel</span>
+                                            </div>
+                                        </td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                }
+                else
+                {
+                    <!-- ================================ -->
+                    <!-- ESTADO VAZIO: Nenhuma movimentação encontrada -->
+                    <!-- ================================ -->
+                    <div class="text-center py-5">
+                        <div class="mb-4">
+                            <i class="bi bi-inbox text-muted" style="font-size: 4rem;"></i>
+                        </div>
+                        <h5 class="text-muted mb-3">Nenhuma movimentação encontrada</h5>
+                        <p class="text-muted mb-4">
+                            Não há movimentações que correspondam aos filtros aplicados.
+                        </p>
+                        <div class="d-flex justify-content-center gap-2">
+                            <a href="@Url.Action("Entrada")" class="btn btn-success">
+                                <i class="bi bi-arrow-up-circle me-1"></i>Primeira Entrada
+                            </a>
+                            <a href="@Url.Action("Index")" class="btn btn-outline-primary">
+                                <i class="bi bi-arrow-clockwise me-1"></i>Limpar Filtros
+                            </a>
+                        </div>
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- ================================ -->
+<!-- SCRIPTS ESPECÍFICOS DA PÁGINA -->
+<!-- ================================ -->
+@section Scripts {
+    <script>
+        // ================================
+        // JAVASCRIPT: Funcionalidades da listagem
+        // ================================
+
+        $(document).ready(function() {
+            // Auto-submit quando alterar filtros de select
+            $('#produtoId, #tipo').on('change', function() {
+                $(this).closest('form').submit();
+            });
+
+            // Validação de datas
+            $('#dataInicio, #dataFim').on('change', function() {
+                const dataInicio = new Date($('#dataInicio').val());
+                const dataFim = new Date($('#dataFim').val());
+
+                if (dataInicio && dataFim && dataInicio > dataFim) {
+                    alert('⚠️ A data de início deve ser anterior à data fim.');
+                    $(this).focus();
+                }
+            });
+
+            // Tooltip nos elementos truncados
+            $('[title]').tooltip();
+
+            // Destacar linha da movimentação ao passar mouse
+            $('tbody tr').hover(
+                function() {
+                    $(this).addClass('table-active');
+                },
+                function() {
+                    $(this).removeClass('table-active');
+                }
+            );
+        });
+    </script>
+}

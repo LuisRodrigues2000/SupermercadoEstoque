@@ -1,0 +1,241 @@
+﻿@model IEnumerable<SupermercadoEstoque.Infrastructure.Models.Produto>
+
+@{
+    ViewData["Title"] = "Dashboard";
+
+    // Recuperar estatísticas passadas via ViewBag
+    var totalProdutos = ViewBag.TotalProdutos ?? 0;
+    var produtosEstoqueBaixo = ViewBag.ProdutosEstoqueBaixo ?? 0;
+    var produtosSemEstoque = ViewBag.ProdutosSemEstoque ?? 0;
+}
+
+<!-- ================================ -->
+<!-- HEADER DA PÁGINA: Título e ações principais -->
+<!-- ================================ -->
+<div class="row mb-4">
+    <div class="col-12">
+        <div class="d-flex justify-content-between align-items-center">
+            <!-- Título principal com ícone -->
+            <h1 class="h3 mb-0">
+                <i class="bi bi-speedometer2 text-primary me-2"></i>Dashboard de Estoque
+            </h1>
+
+            <!-- Botões de ação rápida -->
+            <div class="btn-group">
+                <a href="@Url.Action("Create", "Produtos")" class="btn btn-success">
+                    <i class="bi bi-plus-lg me-1"></i>Novo Produto
+                </a>
+                <a href="@Url.Action("Index", "Produtos")" class="btn btn-primary">
+                    <i class="bi bi-box-seam me-1"></i>Ver Todos
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- ================================ -->
+<!-- KPIs: Cartões com indicadores principais -->
+<!-- ================================ -->
+<div class="row mb-4">
+    <!-- Card: Total de Produtos -->
+    <div class="col-md-4 mb-3">
+        <div class="card border-0 shadow-sm h-100">
+            <div class="card-body">
+                <div class="d-flex align-items-center">
+                    <!-- Ícone grande no lado esquerdo -->
+                    <div class="flex-shrink-0">
+                        <div class="bg-primary bg-opacity-10 rounded-circle p-3">
+                            <i class="bi bi-box-seam text-primary fs-4"></i>
+                        </div>
+                    </div>
+
+                    <!-- Informações no lado direito -->
+                    <div class="flex-grow-1 ms-3">
+                        <div class="row g-0">
+                            <div class="col">
+                                <p class="text-muted small mb-1">Total de Produtos</p>
+                                <h4 class="mb-0 fw-bold">@totalProdutos.ToString("N0")</h4>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Card: Estoque Baixo (com alerta visual) -->
+    <div class="col-md-4 mb-3">
+        <div class="card border-0 shadow-sm h-100">
+            <div class="card-body">
+                <div class="d-flex align-items-center">
+                    <div class="flex-shrink-0">
+                        <div class="bg-warning bg-opacity-10 rounded-circle p-3">
+                            <i class="bi bi-exclamation-triangle text-warning fs-4"></i>
+                        </div>
+                    </div>
+                    <div class="flex-grow-1 ms-3">
+                        <div class="row g-0">
+                            <div class="col">
+                                <p class="text-muted small mb-1">Estoque Baixo</p>
+                                <h4 class="mb-0 fw-bold text-warning">@produtosEstoqueBaixo.ToString("N0")</h4>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Card: Sem Estoque (crítico) -->
+    <div class="col-md-4 mb-3">
+        <div class="card border-0 shadow-sm h-100">
+            <div class="card-body">
+                <div class="d-flex align-items-center">
+                    <div class="flex-shrink-0">
+                        <div class="bg-danger bg-opacity-10 rounded-circle p-3">
+                            <i class="bi bi-x-circle text-danger fs-4"></i>
+                        </div>
+                    </div>
+                    <div class="flex-grow-1 ms-3">
+                        <div class="row g-0">
+                            <div class="col">
+                                <p class="text-muted small mb-1">Sem Estoque</p>
+                                <h4 class="mb-0 fw-bold text-danger">@produtosSemEstoque.ToString("N0")</h4>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- ================================ -->
+<!-- LISTA DE PRODUTOS CRÍTICOS -->
+<!-- ================================ -->
+<div class="row">
+    <div class="col-12">
+        <div class="card border-0 shadow-sm">
+            <!-- Header do card com título e badge de contagem -->
+            <div class="card-header bg-transparent border-0 py-3">
+                <div class="d-flex justify-content-between align-items-center">
+                    <h5 class="mb-0">
+                        <i class="bi bi-exclamation-triangle-fill text-warning me-2"></i>
+                        Produtos Requerendo Atenção
+                    </h5>
+
+                    <!-- Badge com quantidade de produtos críticos -->
+                    @if (Model?.Count() > 0)
+                    {
+                        <span class="badge bg-warning rounded-pill">@Model.Count() produtos</span>
+                    }
+                </div>
+            </div>
+
+            <!-- Corpo do card com lista ou mensagem vazia -->
+            <div class="card-body">
+                @if (Model?.Any() == true)
+                {
+                    <!-- ================================ -->
+                    <!-- TABELA: Produtos críticos com styling avançado -->
+                    <!-- ================================ -->
+                    <div class="table-responsive">
+                        <table class="table table-hover align-middle">
+                            <thead>
+                                <tr class="border-bottom">
+                                    <th scope="col" class="text-muted small fw-semibold">PRODUTO</th>
+                                    <th scope="col" class="text-muted small fw-semibold">CATEGORIA</th>
+                                    <th scope="col" class="text-muted small fw-semibold text-center">ESTOQUE ATUAL</th>
+                                    <th scope="col" class="text-muted small fw-semibold text-center">ESTOQUE MÍNIMO</th>
+                                    <th scope="col" class="text-muted small fw-semibold text-center">STATUS</th>
+                                    <th scope="col" class="text-muted small fw-semibold text-center">AÇÕES</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach (var produto in Model)
+                                {
+                                    <tr>
+                                        <!-- Informações do produto -->
+                                        <td>
+                                            <div class="d-flex align-items-center">
+                                                <div class="me-3">
+                                                    <i class="bi bi-box text-muted fs-5"></i>
+                                                </div>
+                                                <div>
+                                                    <div class="fw-semibold">@produto.Nome</div>
+                                                    <small class="text-muted">@produto.Codigo</small>
+                                                </div>
+                                            </div>
+                                        </td>
+
+                                        <!-- Categoria -->
+                                        <td>
+                                            <span class="badge bg-light text-dark">@produto.Categoria</span>
+                                        </td>
+
+                                        <!-- Estoque atual com destaque visual -->
+                                        <td class="text-center">
+                                            <span class="fw-bold @(produto.QuantidadeEstoque == 0 ? "text-danger" : "text-warning")">
+                                                @produto.QuantidadeEstoque @produto.UnidadeMedida
+                                            </span>
+                                        </td>
+
+                                        <!-- Estoque mínimo -->
+                                        <td class="text-center">
+                                            <span class="text-muted">@produto.EstoqueMinimo @produto.UnidadeMedida</span>
+                                        </td>
+
+                                        <!-- Badge de status baseado na situação -->
+                                        <td class="text-center">
+                                            @if (produto.QuantidadeEstoque == 0)
+                                            {
+                                                <span class="badge bg-danger">SEM ESTOQUE</span>
+                                            }
+                                            else if (produto.QuantidadeEstoque <= produto.EstoqueMinimo)
+                                            {
+                                                <span class="badge bg-warning text-dark">ESTOQUE BAIXO</span>
+                                            }
+                                        </td>
+
+                                        <!-- Botões de ação -->
+                                        <td class="text-center">
+                                            <div class="btn-group btn-group-sm">
+                                                <!-- Link para ver detalhes -->
+                                                <a href="@Url.Action("Details", "Produtos", new { id = produto.Id })"
+                                                   class="btn btn-outline-primary btn-sm" title="Ver Detalhes">
+                                                    <i class="bi bi-eye"></i>
+                                                </a>
+
+                                                <!-- Link para editar -->
+                                                <a href="@Url.Action("Edit", "Produtos", new { id = produto.Id })"
+                                                   class="btn btn-outline-secondary btn-sm" title="Editar">
+                                                    <i class="bi bi-pencil"></i>
+                                                </a>
+                                            </div>
+                                        </td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                }
+                else
+                {
+                    <!-- ================================ -->
+                    <!-- MENSAGEM: Estado vazio (sem produtos críticos) -->
+                    <!-- ================================ -->
+                    <div class="text-center py-5">
+                        <div class="mb-3">
+                            <i class="bi bi-check-circle text-success" style="font-size: 3rem;"></i>
+                        </div>
+                        <h5 class="text-muted mb-2">Excelente!</h5>
+                        <p class="text-muted mb-0">
+                            Todos os produtos estão com estoque adequado.
+                            Não há produtos requerendo atenção no momento.
+                        </p>
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+</div>

@@ -1,0 +1,409 @@
+﻿@model SupermercadoEstoque.Infrastructure.Models.Produto
+
+@{
+    ViewData["Title"] = "Novo Produto";
+}
+
+<!-- ================================ -->
+<!-- HEADER DA PÁGINA: Breadcrumb e título -->
+<!-- ================================ -->
+<div class="row mb-4">
+    <div class="col-12">
+        <!-- Breadcrumb para navegação -->
+        <nav aria-label="breadcrumb">
+            <ol class="breadcrumb">
+                <li class="breadcrumb-item">
+                    <a href="@Url.Action("Index", "Home")" class="text-decoration-none">
+                        <i class="bi bi-house-door me-1"></i>Dashboard
+                    </a>
+                </li>
+                <li class="breadcrumb-item">
+                    <a href="@Url.Action("Index")" class="text-decoration-none">
+                        <i class="bi bi-box-seam me-1"></i>Produtos
+                    </a>
+                </li>
+                <li class="breadcrumb-item active" aria-current="page">Novo Produto</li>
+            </ol>
+        </nav>
+
+        <!-- Título principal -->
+        <div class="d-flex justify-content-between align-items-center">
+            <div>
+                <h1 class="h3 mb-0">
+                    <i class="bi bi-plus-circle text-success me-2"></i>Cadastrar Novo Produto
+                </h1>
+                <p class="text-muted small mb-0">Preencha as informações do produto para adicionar ao estoque</p>
+            </div>
+
+            <!-- Botão de voltar -->
+            <div>
+                <a href="@Url.Action("Index")" class="btn btn-outline-secondary">
+                    <i class="bi bi-arrow-left me-1"></i>Voltar à Lista
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- ================================ -->
+<!-- FORMULÁRIO PRINCIPAL -->
+<!-- ================================ -->
+<div class="row">
+    <div class="col-12">
+        <form asp-action="Create" method="post" class="needs-validation" novalidate>
+            <div class="row">
+                <!-- ================================ -->
+                <!-- COLUNA PRINCIPAL: Dados do produto -->
+                <!-- ================================ -->
+                <div class="col-lg-8">
+                    <!-- Card: Informações Básicas -->
+                    <div class="card border-0 shadow-sm mb-4">
+                        <div class="card-header bg-transparent border-0 py-3">
+                            <h5 class="mb-0">
+                                <i class="bi bi-info-circle text-primary me-2"></i>Informações Básicas
+                            </h5>
+                        </div>
+                        <div class="card-body">
+                            <div class="row g-3">
+                                <!-- Nome do produto -->
+                                <div class="col-md-8">
+                                    <label asp-for="Nome" class="form-label fw-semibold">
+                                        Nome do Produto <span class="text-danger">*</span>
+                                    </label>
+                                    <input asp-for="Nome" class="form-control form-control-lg"
+                                           placeholder="Ex: Arroz Branco Camil 1kg"
+                                           required />
+                                    <span asp-validation-for="Nome" class="text-danger small"></span>
+                                    <div class="form-text">Nome completo e descritivo do produto</div>
+                                </div>
+
+                                <!-- Código do produto -->
+                                <div class="col-md-4">
+                                    <label asp-for="Codigo" class="form-label fw-semibold">
+                                        Código <span class="text-danger">*</span>
+                                    </label>
+                                    <div class="input-group">
+                                        <span class="input-group-text bg-light">
+                                            <i class="bi bi-hash"></i>
+                                        </span>
+                                        <input asp-for="Codigo" class="form-control"
+                                               placeholder="78901234567890"
+                                               required />
+                                    </div>
+                                    <span asp-validation-for="Codigo" class="text-danger small"></span>
+                                    <div class="form-text">Código de barras ou SKU</div>
+                                </div>
+
+                                <!-- Descrição -->
+                                <div class="col-12">
+                                    <label asp-for="Descricao" class="form-label fw-semibold">Descrição</label>
+                                    <textarea asp-for="Descricao" class="form-control" rows="3"
+                                              placeholder="Informações adicionais sobre o produto, ingredientes, características especiais, etc."></textarea>
+                                    <span asp-validation-for="Descricao" class="text-danger small"></span>
+                                    <div class="form-text">Descrição detalhada (opcional)</div>
+                                </div>
+
+                                <!-- Categoria e Unidade de Medida -->
+                                <div class="col-md-6">
+                                    <label asp-for="Categoria" class="form-label fw-semibold">
+                                        Categoria <span class="text-danger">*</span>
+                                    </label>
+                                    <select asp-for="Categoria" class="form-select" required>
+                                        <option value="">Selecione uma categoria</option>
+                                        <option value="Alimenticio">Alimentício</option>
+                                        <option value="Higiene">Higiene e Beleza</option>
+                                        <option value="Limpeza">Produtos de Limpeza</option>
+                                        <option value="Bebidas">Bebidas</option>
+                                        <option value="Padaria">Padaria e Confeitaria</option>
+                                        <option value="Carnes">Carnes e Frios</option>
+                                        <option value="Laticinios">Laticínios</option>
+                                        <option value="Hortifruti">Hortifruti</option>
+                                        <option value="Utilidades">Utilidades Domésticas</option>
+                                    </select>
+                                    <span asp-validation-for="Categoria" class="text-danger small"></span>
+                                </div>
+
+                                <div class="col-md-6">
+                                    <label asp-for="UnidadeMedida" class="form-label fw-semibold">
+                                        Unidade de Medida <span class="text-danger">*</span>
+                                    </label>
+                                    <select asp-for="UnidadeMedida" class="form-select" required>
+                                        <option value="">Selecione a unidade</option>
+                                        <option value="UN">Unidade (UN)</option>
+                                        <option value="KG">Quilograma (KG)</option>
+                                        <option value="G">Grama (G)</option>
+                                        <option value="L">Litro (L)</option>
+                                        <option value="ML">Mililitro (ML)</option>
+                                        <option value="PCT">Pacote (PCT)</option>
+                                        <option value="CX">Caixa (CX)</option>
+                                        <option value="DZ">Dúzia (DZ)</option>
+                                    </select>
+                                    <span asp-validation-for="UnidadeMedida" class="text-danger small"></span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Card: Preços -->
+                    <div class="card border-0 shadow-sm mb-4">
+                        <div class="card-header bg-transparent border-0 py-3">
+                            <h5 class="mb-0">
+                                <i class="bi bi-currency-dollar text-success me-2"></i>Informações de Preço
+                            </h5>
+                        </div>
+                        <div class="card-body">
+                            <div class="row g-3">
+                                <!-- Preço de Custo -->
+                                <div class="col-md-6">
+                                    <label asp-for="PrecoCusto" class="form-label fw-semibold">
+                                        Preço de Custo <span class="text-danger">*</span>
+                                    </label>
+                                    <div class="input-group">
+                                        <span class="input-group-text bg-light">R$</span>
+                                        <input asp-for="PrecoCusto" type="number" step="0.01" min="0"
+                                               class="form-control" placeholder="0,00" required />
+                                    </div>
+                                    <span asp-validation-for="PrecoCusto" class="text-danger small"></span>
+                                    <div class="form-text">Valor pago ao fornecedor</div>
+                                </div>
+
+                                <!-- Preço de Venda -->
+                                <div class="col-md-6">
+                                    <label asp-for="PrecoVenda" class="form-label fw-semibold">
+                                        Preço de Venda <span class="text-danger">*</span>
+                                    </label>
+                                    <div class="input-group">
+                                        <span class="input-group-text bg-light">R$</span>
+                                        <input asp-for="PrecoVenda" type="number" step="0.01" min="0"
+                                               class="form-control" placeholder="0,00" required />
+                                    </div>
+                                    <span asp-validation-for="PrecoVenda" class="text-danger small"></span>
+                                    <div class="form-text">Preço de venda ao cliente</div>
+                                </div>
+
+                                <!-- Indicador de margem (calculado via JavaScript) -->
+                                <div class="col-12">
+                                    <div class="alert alert-info d-none" id="margemInfo">
+                                        <i class="bi bi-calculator me-2"></i>
+                                        <strong>Margem de Lucro:</strong> <span id="percentualMargem">0%</span>
+                                        (<span id="valorMargem">R$ 0,00</span>)
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- ================================ -->
+                <!-- COLUNA LATERAL: Controle de estoque -->
+                <!-- ================================ -->
+                <div class="col-lg-4">
+                    <!-- Card: Controle de Estoque -->
+                    <div class="card border-0 shadow-sm mb-4">
+                        <div class="card-header bg-transparent border-0 py-3">
+                            <h5 class="mb-0">
+                                <i class="bi bi-boxes text-warning me-2"></i>Controle de Estoque
+                            </h5>
+                        </div>
+                        <div class="card-body">
+                            <!-- Quantidade inicial -->
+                            <div class="mb-3">
+                                <label asp-for="QuantidadeEstoque" class="form-label fw-semibold">
+                                    Quantidade Inicial
+                                </label>
+                                <div class="input-group">
+                                    <input asp-for="QuantidadeEstoque" type="number" min="0"
+                                           class="form-control" value="0" />
+                                    <span class="input-group-text bg-light" id="unidadeAtual">UN</span>
+                                </div>
+                                <span asp-validation-for="QuantidadeEstoque" class="text-danger small"></span>
+                                <div class="form-text">Quantidade atual em estoque</div>
+                            </div>
+
+                            <!-- Estoque mínimo -->
+                            <div class="mb-3">
+                                <label asp-for="EstoqueMinimo" class="form-label fw-semibold">
+                                    Estoque Mínimo <span class="text-danger">*</span>
+                                </label>
+                                <div class="input-group">
+                                    <input asp-for="EstoqueMinimo" type="number" min="0"
+                                           class="form-control" placeholder="0" required />
+                                    <span class="input-group-text bg-light" id="unidadeMinima">UN</span>
+                                </div>
+                                <span asp-validation-for="EstoqueMinimo" class="text-danger small"></span>
+                                <div class="form-text">Alerta quando atingir este valor</div>
+                            </div>
+
+                            <!-- Indicadores visuais -->
+                            <div class="border-top pt-3">
+                                <h6 class="text-muted mb-2">Status Inicial:</h6>
+                                <div id="statusEstoque">
+                                    <span class="badge bg-light text-dark">
+                                        <i class="bi bi-info-circle me-1"></i>Configure os valores acima
+                                    </span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Card: Resumo e Ações -->
+                    <div class="card border-0 shadow-sm">
+                        <div class="card-header bg-transparent border-0 py-3">
+                            <h5 class="mb-0">
+                                <i class="bi bi-check2-square text-primary me-2"></i>Finalizar Cadastro
+                            </h5>
+                        </div>
+                        <div class="card-body">
+                            <!-- Campos automáticos (readonly) -->
+                            <div class="mb-3">
+                                <label class="form-label text-muted small">DATA DE CADASTRO</label>
+                                <div class="form-control-plaintext fw-semibold">
+                                    <i class="bi bi-calendar-event me-1 text-muted"></i>
+                                    @DateTime.Now.ToString("dd/MM/yyyy HH:mm")
+                                </div>
+                            </div>
+
+                            <div class="mb-4">
+                                <label class="form-label text-muted small">STATUS INICIAL</label>
+                                <div class="form-control-plaintext">
+                                    <span class="badge bg-success">
+                                        <i class="bi bi-check-circle me-1"></i>Ativo
+                                    </span>
+                                </div>
+                            </div>
+
+                            <!-- Botões de ação -->
+                            <div class="d-grid gap-2">
+                                <button type="submit" class="btn btn-success btn-lg">
+                                    <i class="bi bi-save me-2"></i>Salvar Produto
+                                </button>
+                                <a href="@Url.Action("Index")" class="btn btn-outline-secondary">
+                                    <i class="bi bi-x-lg me-1"></i>Cancelar
+                                </a>
+                            </div>
+
+                            <!-- Nota sobre validação -->
+                            <div class="mt-3">
+                                <small class="text-muted">
+                                    <i class="bi bi-info-circle me-1"></i>
+                                    Campos marcados com <span class="text-danger">*</span> são obrigatórios
+                                </small>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- ================================ -->
+<!-- SCRIPTS ESPECÍFICOS DA PÁGINA -->
+<!-- ================================ -->
+@section Scripts {
+    <!-- Validação client-side -->
+    @{
+        await Html.RenderPartialAsync("_ValidationScriptsPartial");
+    }
+
+    <script>
+        // ================================
+        // JAVASCRIPT: Funcionalidades interativas do formulário
+        // ================================
+
+        $(document).ready(function() {
+
+            // ================================
+            // Atualizar unidade de medida nos campos
+            // ================================
+            $('#UnidadeMedida').on('change', function() {
+                const unidade = $(this).val();
+                $('#unidadeAtual, #unidadeMinima').text(unidade || 'UN');
+                atualizarStatusEstoque();
+            });
+
+            // ================================
+            // Calcular margem de lucro em tempo real
+            // ================================
+            $('#PrecoCusto, #PrecoVenda').on('input', function() {
+                calcularMargem();
+            });
+
+            function calcularMargem() {
+                const custo = parseFloat($('#PrecoCusto').val()) || 0;
+                const venda = parseFloat($('#PrecoVenda').val()) || 0;
+
+                if (custo > 0 && venda > 0) {
+                    const margem = venda - custo;
+                    const percentual = (margem / custo * 100).toFixed(1);
+
+                    $('#valorMargem').text('R$ ' + margem.toFixed(2).replace('.', ','));
+                    $('#percentualMargem').text(percentual + '%');
+
+                    // Colorir baseado na margem
+                    const $alert = $('#margemInfo');
+                    $alert.removeClass('alert-info alert-success alert-warning alert-danger');
+
+                    if (percentual >= 30) {
+                        $alert.addClass('alert-success');
+                    } else if (percentual >= 15) {
+                        $alert.addClass('alert-info');
+                    } else if (percentual >= 5) {
+                        $alert.addClass('alert-warning');
+                    } else {
+                        $alert.addClass('alert-danger');
+                    }
+
+                    $alert.removeClass('d-none');
+                } else {
+                    $('#margemInfo').addClass('d-none');
+                }
+            }
+
+            // ================================
+            // Atualizar status do estoque baseado nas quantidades
+            // ================================
+            $('#QuantidadeEstoque, #EstoqueMinimo').on('input', function() {
+                atualizarStatusEstoque();
+            });
+
+            function atualizarStatusEstoque() {
+                const atual = parseInt($('#QuantidadeEstoque').val()) || 0;
+                const minimo = parseInt($('#EstoqueMinimo').val()) || 0;
+                const $status = $('#statusEstoque');
+
+                if (atual === 0) {
+                    $status.html('<span class="badge bg-danger"><i class="bi bi-x-circle me-1"></i>Sem Estoque</span>');
+                } else if (atual <= minimo && minimo > 0) {
+                    $status.html('<span class="badge bg-warning text-dark"><i class="bi bi-exclamation-triangle me-1"></i>Estoque Baixo</span>');
+                } else if (atual > minimo) {
+                    $status.html('<span class="badge bg-success"><i class="bi bi-check-circle me-1"></i>Estoque Normal</span>');
+                } else {
+                    $status.html('<span class="badge bg-light text-dark"><i class="bi bi-info-circle me-1"></i>Configure os valores acima</span>');
+                }
+            }
+
+            // ================================
+            // Validação customizada de preços
+            // ================================
+            $('form').on('submit', function(e) {
+                const custo = parseFloat($('#PrecoCusto').val()) || 0;
+                const venda = parseFloat($('#PrecoVenda').val()) || 0;
+
+                // Verificar se preço de venda é menor que custo
+                if (venda < custo && custo > 0) {
+                    e.preventDefault();
+                    alert('⚠️ Atenção: O preço de venda está menor que o custo. Verifique os valores.');
+                    $('#PrecoVenda').focus();
+                    return false;
+                }
+
+                return true;
+            });
+
+            // Inicializar cálculos
+            calcularMargem();
+            atualizarStatusEstoque();
+        });
+    </script>
+}
