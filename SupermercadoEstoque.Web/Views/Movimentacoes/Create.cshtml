@@ -1,0 +1,547 @@
+﻿@model SupermercadoEstoque.Web.ViewModels.MovimentacaoEstoqueViewModel
+
+@{
+    ViewData["Title"] = "Nova Movimentação";
+}
+
+<!-- ================================ -->
+<!-- HEADER DA PÁGINA -->
+<!-- ================================ -->
+<div class="row mb-4">
+    <div class="col-12">
+        <!-- Breadcrumb -->
+        <nav aria-label="breadcrumb">
+            <ol class="breadcrumb">
+                <li class="breadcrumb-item">
+                    <a href="@Url.Action("Index", "Home")" class="text-decoration-none">
+                        <i class="bi bi-house-door me-1"></i>Dashboard
+                    </a>
+                </li>
+                <li class="breadcrumb-item">
+                    <a href="@Url.Action("Index")" class="text-decoration-none">
+                        <i class="bi bi-arrow-left-right me-1"></i>Movimentações
+                    </a>
+                </li>
+                <li class="breadcrumb-item active">Nova Movimentação</li>
+            </ol>
+        </nav>
+
+        <!-- Título -->
+        <div class="d-flex justify-content-between align-items-center">
+            <div>
+                <h1 class="h3 mb-0">
+                    <i class="bi bi-plus-circle text-primary me-2"></i>Nova Movimentação de Estoque
+                </h1>
+                <p class="text-muted small mb-0">Registre entradas, saídas, correções ou perdas de produtos</p>
+            </div>
+            <a href="@Url.Action("Index")" class="btn btn-outline-secondary">
+                <i class="bi bi-arrow-left me-1"></i>Voltar
+            </a>
+        </div>
+    </div>
+</div>
+
+<!-- ================================ -->
+<!-- MENSAGENS DE FEEDBACK -->
+<!-- ================================ -->
+@if (TempData["Sucesso"] != null)
+{
+    <div class="alert alert-success alert-dismissible fade show" role="alert">
+        <i class="bi bi-check-circle me-2"></i>@TempData["Sucesso"]
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    </div>
+}
+
+@if (!ViewData.ModelState.IsValid)
+{
+    <div class="alert alert-danger alert-dismissible fade show" role="alert">
+        <i class="bi bi-exclamation-triangle me-2"></i>
+        <strong>Atenção!</strong> Verifique os campos destacados abaixo.
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    </div>
+}
+
+<!-- ================================ -->
+<!-- FORMULÁRIO PRINCIPAL -->
+<!-- ================================ -->
+<form asp-action="Create" method="post" id="formMovimentacao">
+    <div class="row">
+        <!-- ================================ -->
+        <!-- COLUNA PRINCIPAL -->
+        <!-- ================================ -->
+        <div class="col-lg-8">
+            <!-- Card: Dados da Movimentação -->
+            <div class="card border-0 shadow-sm mb-4">
+                <div class="card-header bg-transparent border-0 py-3">
+                    <h5 class="mb-0">
+                        <i class="bi bi-clipboard-data text-primary me-2"></i>Dados da Movimentação
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <div class="row g-3">
+                        <!-- Tipo de Movimentação -->
+                        <div class="col-md-6">
+                            <label asp-for="TipoMovimentacao" class="form-label fw-semibold">
+                                Tipo de Movimentação <span class="text-danger">*</span>
+                            </label>
+                            <select asp-for="TipoMovimentacao" asp-items="Model.TiposMovimentacao"
+                                    class="form-select form-select-lg" id="tipoMovimentacao" required>
+                                <option value="">Selecione o tipo...</option>
+                            </select>
+                            <span asp-validation-for="TipoMovimentacao" class="text-danger small"></span>
+                        </div>
+
+                        <!-- Produto -->
+                        <div class="col-md-6">
+                            <label asp-for="ProdutoId" class="form-label fw-semibold">
+                                Produto <span class="text-danger">*</span>
+                            </label>
+                            <select asp-for="ProdutoId" asp-items="Model.Produtos"
+                                    class="form-select" id="produtoSelect" required>
+                                <option value="">Selecione um produto...</option>
+                            </select>
+                            <span asp-validation-for="ProdutoId" class="text-danger small"></span>
+                        </div>
+
+                        <!-- Quantidade -->
+                        <div class="col-md-4">
+                            <label asp-for="Quantidade" class="form-label fw-semibold">
+                                Quantidade <span class="text-danger">*</span>
+                            </label>
+                            <div class="input-group">
+                                <input asp-for="Quantidade" type="number" step="1" min="1"
+                                       class="form-control form-control-lg" id="quantidade"
+                                       placeholder="0" required />
+                                <span class="input-group-text" id="unidadeMedida">UN</span>
+                            </div>
+                            <span asp-validation-for="Quantidade" class="text-danger small"></span>
+                        </div>
+
+                        <!-- Preço Unitário (opcional) -->
+                        <div class="col-md-4">
+                            <label asp-for="PrecoUnitario" class="form-label fw-semibold">
+                                Preço Unitário
+                            </label>
+                            <div class="input-group">
+                                <span class="input-group-text">R$</span>
+                                <input asp-for="PrecoUnitario" type="number" step="0.01" min="0"
+                                       class="form-control" id="precoUnitario" placeholder="0,00" />
+                            </div>
+                            <span asp-validation-for="PrecoUnitario" class="text-danger small"></span>
+                        </div>
+
+                        <!-- Valor Total (calculado) -->
+                        <div class="col-md-4">
+                            <label class="form-label fw-semibold">Valor Total</label>
+                            <div class="form-control-plaintext">
+                                <span class="h5 text-success" id="valorTotal">R$ 0,00</span>
+                            </div>
+                        </div>
+
+                        <!-- Motivo -->
+                        <div class="col-12">
+                            <label asp-for="Motivo" class="form-label fw-semibold">
+                                Motivo <span class="text-danger">*</span>
+                            </label>
+                            <input asp-for="Motivo" class="form-control" id="motivo"
+                                   placeholder="Ex: Compra de fornecedor, Venda balcão, Produto vencido..."
+                                   required />
+                            <span asp-validation-for="Motivo" class="text-danger small"></span>
+
+                            <!-- Sugestões de motivo baseadas no tipo -->
+                            <div id="sugestoesMotivo" class="mt-2"></div>
+                        </div>
+
+                        <!-- Nº Documento -->
+                        <div class="col-md-6">
+                            <label asp-for="NumeroDocumento" class="form-label fw-semibold">
+                                Nº Documento
+                            </label>
+                            <div class="input-group">
+                                <span class="input-group-text"><i class="bi bi-file-text"></i></span>
+                                <input asp-for="NumeroDocumento" class="form-control"
+                                       placeholder="NF, Cupom, Pedido..." />
+                            </div>
+                            <span asp-validation-for="NumeroDocumento" class="text-danger small"></span>
+                        </div>
+
+                        <!-- Observações -->
+                        <div class="col-md-6">
+                            <label asp-for="Observacoes" class="form-label fw-semibold">
+                                Observações
+                            </label>
+                            <input asp-for="Observacoes" class="form-control"
+                                   placeholder="Informações adicionais..." />
+                            <span asp-validation-for="Observacoes" class="text-danger small"></span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ================================ -->
+        <!-- COLUNA LATERAL -->
+        <!-- ================================ -->
+        <div class="col-lg-4">
+            <!-- Card: Informações do Produto -->
+            <div class="card border-0 shadow-sm mb-4" id="cardProdutoInfo" style="display: none;">
+                <div class="card-header bg-transparent border-0 py-3">
+                    <h5 class="mb-0">
+                        <i class="bi bi-box text-info me-2"></i>Produto Selecionado
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <div class="text-center mb-3">
+                        <div class="bg-primary bg-opacity-10 rounded-circle d-inline-flex p-3 mb-2">
+                            <i class="bi bi-box-seam text-primary fs-1"></i>
+                        </div>
+                        <h6 class="mb-0" id="produtoNome">-</h6>
+                        <small class="text-muted" id="produtoCodigo">#-</small>
+                    </div>
+
+                    <hr>
+
+                    <!-- Estoque Atual -->
+                    <div class="d-flex justify-content-between align-items-center mb-3">
+                        <span class="text-muted">Estoque Atual:</span>
+                        <span class="fw-bold fs-5" id="estoqueAtual">-</span>
+                    </div>
+
+                    <!-- Estoque Mínimo -->
+                    <div class="d-flex justify-content-between align-items-center mb-3">
+                        <span class="text-muted">Estoque Mínimo:</span>
+                        <span id="estoqueMinimo">-</span>
+                    </div>
+
+                    <!-- Status do Estoque -->
+                    <div class="d-flex justify-content-between align-items-center mb-3">
+                        <span class="text-muted">Status:</span>
+                        <span id="statusEstoque">-</span>
+                    </div>
+
+                    <hr>
+
+                    <!-- Preview do Novo Estoque -->
+                    <div class="alert alert-light border mb-0" id="previewEstoque" style="display: none;">
+                        <div class="d-flex justify-content-between align-items-center">
+                            <span>Após movimentação:</span>
+                            <span class="fw-bold fs-5" id="novoEstoque">-</span>
+                        </div>
+                        <div class="progress mt-2" style="height: 6px;">
+                            <div class="progress-bar" id="progressEstoque" role="progressbar" style="width: 0%"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Card: Resumo e Ações -->
+            <div class="card border-0 shadow-sm">
+                <div class="card-header bg-transparent border-0 py-3">
+                    <h5 class="mb-0">
+                        <i class="bi bi-check2-square text-success me-2"></i>Confirmar
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <!-- Indicador do tipo selecionado -->
+                    <div class="mb-3" id="indicadorTipo" style="display: none;">
+                        <div class="alert mb-0 py-2" id="alertaTipo">
+                            <i id="iconeTipo" class="me-2"></i>
+                            <span id="textoTipo">-</span>
+                        </div>
+                    </div>
+
+                    <!-- Data/Hora -->
+                    <div class="mb-3">
+                        <label class="form-label text-muted small">DATA/HORA</label>
+                        <div class="form-control-plaintext fw-semibold">
+                            <i class="bi bi-calendar-event me-1 text-muted"></i>
+                            @DateTime.Now.ToString("dd/MM/yyyy HH:mm")
+                        </div>
+                    </div>
+
+                    <!-- Botões -->
+                    <div class="d-grid gap-2">
+                        <button type="submit" class="btn btn-success btn-lg" id="btnSalvar">
+                            <i class="bi bi-save me-2"></i>Registrar Movimentação
+                        </button>
+                        <a href="@Url.Action("Index")" class="btn btn-outline-secondary">
+                            <i class="bi bi-x-lg me-1"></i>Cancelar
+                        </a>
+                    </div>
+
+                    <div class="mt-3">
+                        <small class="text-muted">
+                            <i class="bi bi-info-circle me-1"></i>
+                            Campos com <span class="text-danger">*</span> são obrigatórios
+                        </small>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</form>
+
+<!-- ================================ -->
+<!-- SCRIPTS -->
+<!-- ================================ -->
+@section Scripts {
+    @{
+        await Html.RenderPartialAsync("_ValidationScriptsPartial");
+    }
+
+    <script>
+        // ================================
+        // CONFIGURAÇÕES DOS TIPOS DE MOVIMENTAÇÃO
+        // ================================
+        const tiposConfig = {
+            0: { // Entrada
+                nome: 'Entrada',
+                cor: 'success',
+                icone: 'bi-arrow-up-circle',
+                efeito: 'aumenta',
+                sugestoes: ['Compra de fornecedor', 'Reposição de estoque', 'Devolução de cliente', 'Bonificação', 'Transferência recebida']
+            },
+            1: { // Saída
+                nome: 'Saída',
+                cor: 'danger',
+                icone: 'bi-arrow-down-circle',
+                efeito: 'diminui',
+                sugestoes: ['Venda balcão', 'Venda atacado', 'Venda promoção', 'Transferência enviada', 'Amostra grátis']
+            },
+            2: { // Correção
+                nome: 'Correção',
+                cor: 'warning',
+                icone: 'bi-pencil-square',
+                efeito: 'ajusta',
+                sugestoes: ['Correção de inventário', 'Ajuste de contagem', 'Correção de erro', 'Acerto de balanço']
+            },
+            4: { // Perda
+                nome: 'Perda',
+                cor: 'dark',
+                icone: 'bi-trash',
+                efeito: 'diminui',
+                sugestoes: ['Produto vencido', 'Produto danificado', 'Furto/Roubo', 'Quebra', 'Avaria no transporte']
+            }
+        };
+
+        let produtoSelecionado = null;
+
+        $(document).ready(function() {
+            // ================================
+            // EVENTO: Mudança de Tipo de Movimentação
+            // ================================
+            $('#tipoMovimentacao').on('change', function() {
+                const tipo = $(this).val();
+                atualizarIndicadorTipo(tipo);
+                atualizarSugestoesMotivo(tipo);
+                calcularPreviewEstoque();
+            });
+
+            // ================================
+            // EVENTO: Mudança de Produto
+            // ================================
+            $('#produtoSelect').on('change', function() {
+                const produtoId = $(this).val();
+                if (produtoId) {
+                    carregarDadosProduto(produtoId);
+                } else {
+                    $('#cardProdutoInfo').hide();
+                    produtoSelecionado = null;
+                }
+            });
+
+            // ================================
+            // EVENTO: Mudança de Quantidade ou Preço
+            // ================================
+            $('#quantidade, #precoUnitario').on('input', function() {
+                calcularValorTotal();
+                calcularPreviewEstoque();
+            });
+
+            // ================================
+            // FUNÇÃO: Carregar dados do produto via AJAX
+            // ================================
+            function carregarDadosProduto(produtoId) {
+                $.get('@Url.Action("GetProdutoInfo")/' + produtoId)
+                    .done(function(data) {
+                        produtoSelecionado = data;
+
+                        // Preencher informações
+                        $('#produtoNome').text(data.nome);
+                        $('#produtoCodigo').text('#' + data.codigo);
+                        $('#estoqueAtual').text(data.quantidadeEstoque + ' ' + data.unidadeMedida);
+                        $('#estoqueMinimo').text(data.estoqueMinimo + ' ' + data.unidadeMedida);
+                        $('#unidadeMedida').text(data.unidadeMedida);
+
+                        // Status do estoque
+                        if (data.quantidadeEstoque === 0) {
+                            $('#statusEstoque').html('<span class="badge bg-danger">SEM ESTOQUE</span>');
+                        } else if (data.estoqueBaixo) {
+                            $('#statusEstoque').html('<span class="badge bg-warning text-dark">ESTOQUE BAIXO</span>');
+                        } else {
+                            $('#statusEstoque').html('<span class="badge bg-success">NORMAL</span>');
+                        }
+
+                        // Preencher preço unitário com preço de custo/venda
+                        const tipo = $('#tipoMovimentacao').val();
+                        if (tipo == 0) { // Entrada
+                            $('#precoUnitario').val(data.precoCusto);
+                        } else if (tipo == 1) { // Saída
+                            $('#precoUnitario').val(data.precoVenda);
+                        }
+
+                        $('#cardProdutoInfo').show();
+                        calcularValorTotal();
+                        calcularPreviewEstoque();
+                    })
+                    .fail(function() {
+                        alert('Erro ao carregar dados do produto');
+                    });
+            }
+
+            // ================================
+            // FUNÇÃO: Atualizar indicador visual do tipo
+            // ================================
+            function atualizarIndicadorTipo(tipo) {
+                if (!tipo || !tiposConfig[tipo]) {
+                    $('#indicadorTipo').hide();
+                    return;
+                }
+
+                const config = tiposConfig[tipo];
+                $('#alertaTipo')
+                    .removeClass()
+                    .addClass('alert alert-' + config.cor + ' mb-0 py-2');
+                $('#iconeTipo')
+                    .removeClass()
+                    .addClass('bi ' + config.icone + ' me-2');
+
+                let textoEfeito = '';
+                if (config.efeito === 'aumenta') {
+                    textoEfeito = '<span class="text-success">+</span> Aumenta estoque';
+                } else if (config.efeito === 'diminui') {
+                    textoEfeito = '<span class="text-danger">-</span> Diminui estoque';
+                } else {
+                    textoEfeito = '<span class="text-warning">±</span> Ajusta estoque';
+                }
+
+                $('#textoTipo').html('<strong>' + config.nome + '</strong> - ' + textoEfeito);
+                $('#indicadorTipo').show();
+
+                // Atualizar preço quando mudar tipo
+                if (produtoSelecionado) {
+                    if (tipo == 0) {
+                        $('#precoUnitario').val(produtoSelecionado.precoCusto);
+                    } else if (tipo == 1) {
+                        $('#precoUnitario').val(produtoSelecionado.precoVenda);
+                    }
+                    calcularValorTotal();
+                }
+            }
+
+            // ================================
+            // FUNÇÃO: Atualizar sugestões de motivo
+            // ================================
+            function atualizarSugestoesMotivo(tipo) {
+                const $container = $('#sugestoesMotivo');
+                $container.empty();
+
+                if (!tipo || !tiposConfig[tipo]) return;
+
+                const sugestoes = tiposConfig[tipo].sugestoes;
+                let html = '<div class="d-flex flex-wrap gap-1">';
+                sugestoes.forEach(function(sugestao) {
+                    html += '<button type="button" class="btn btn-sm btn-outline-secondary sugestao-motivo">' + sugestao + '</button>';
+                });
+                html += '</div>';
+                $container.html(html);
+
+                // Evento de clique nas sugestões
+                $('.sugestao-motivo').on('click', function() {
+                    $('#motivo').val($(this).text());
+                });
+            }
+
+            // ================================
+            // FUNÇÃO: Calcular valor total
+            // ================================
+            function calcularValorTotal() {
+                const quantidade = parseFloat($('#quantidade').val()) || 0;
+                const preco = parseFloat($('#precoUnitario').val()) || 0;
+                const total = quantidade * preco;
+
+                $('#valorTotal').text('R$ ' + total.toFixed(2).replace('.', ','));
+            }
+
+            // ================================
+            // FUNÇÃO: Calcular preview do novo estoque
+            // ================================
+            function calcularPreviewEstoque() {
+                if (!produtoSelecionado) {
+                    $('#previewEstoque').hide();
+                    return;
+                }
+
+                const tipo = parseInt($('#tipoMovimentacao').val());
+                const quantidade = parseInt($('#quantidade').val()) || 0;
+                const estoqueAtual = produtoSelecionado.quantidadeEstoque;
+                let novoEstoque = estoqueAtual;
+
+                if (isNaN(tipo) || quantidade <= 0) {
+                    $('#previewEstoque').hide();
+                    return;
+                }
+
+                // Calcular novo estoque baseado no tipo
+                switch (tipo) {
+                    case 0: // Entrada
+                        novoEstoque = estoqueAtual + quantidade;
+                        break;
+                    case 1: // Saída
+                    case 4: // Perda
+                        novoEstoque = estoqueAtual - quantidade;
+                        break;
+                    case 2: // Correção (quantidade positiva = aumenta)
+                        novoEstoque = estoqueAtual + quantidade;
+                        break;
+                }
+
+                // Exibir preview
+                const unidade = produtoSelecionado.unidadeMedida;
+                $('#novoEstoque').text(novoEstoque + ' ' + unidade);
+
+                // Cor baseada no resultado
+                const $novoEstoque = $('#novoEstoque');
+                $novoEstoque.removeClass('text-success text-danger text-warning');
+
+                if (novoEstoque < 0) {
+                    $novoEstoque.addClass('text-danger');
+                    $('#novoEstoque').text(novoEstoque + ' ' + unidade + ' ⚠️ NEGATIVO!');
+                } else if (novoEstoque <= produtoSelecionado.estoqueMinimo) {
+                    $novoEstoque.addClass('text-warning');
+                } else {
+                    $novoEstoque.addClass('text-success');
+                }
+
+                // Progress bar
+                const maxEstoque = Math.max(estoqueAtual, novoEstoque, produtoSelecionado.estoqueMinimo * 2) || 100;
+                const percentual = Math.max(0, (novoEstoque / maxEstoque) * 100);
+                $('#progressEstoque')
+                    .css('width', percentual + '%')
+                    .removeClass('bg-success bg-warning bg-danger')
+                    .addClass(novoEstoque < 0 ? 'bg-danger' : novoEstoque <= produtoSelecionado.estoqueMinimo ? 'bg-warning' : 'bg-success');
+
+                $('#previewEstoque').show();
+            }
+
+            // Inicializar se já houver valores
+            if ($('#tipoMovimentacao').val()) {
+                atualizarIndicadorTipo($('#tipoMovimentacao').val());
+                atualizarSugestoesMotivo($('#tipoMovimentacao').val());
+            }
+            if ($('#produtoSelect').val()) {
+                carregarDadosProduto($('#produtoSelect').val());
+            }
+        });
+    </script>
+}

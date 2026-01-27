@@ -1,88 +1,75 @@
 ﻿using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.EntityFrameworkCore;
 using SupermercadoEstoque.Infrastructure.Data;
 using SupermercadoEstoque.Infrastructure.Models;
-using System.Diagnostics; // Para Debug.WriteLine
-
-namespace SupermercadoEstoque.Web.Controllers
-{
-    // resto do código...
-}
-
-namespace SupermercadoEstoque.Web.Controllers
-{
-    // resto do código...
-}
-
+using SupermercadoEstoque.Web.ViewModels;
 
 namespace SupermercadoEstoque.Web.Controllers
 {
     /// <summary>
-    /// Controller responsável por gerenciar movimentações de estoque
-    /// Permite entrada e saída de produtos com controle de auditoria
+    /// Controller responsável por gerenciar as movimentações de estoque
+    /// Implementa operações de Entrada, Saída, Correção e Perda
     /// </summary>
     public class MovimentacoesController : Controller
     {
-        // Contexto do banco de dados injetado via DI
         private readonly SupermercadoEstoqueDbContext _context;
 
         /// <summary>
-        /// Construtor do controller de movimentações
+        /// Construtor - recebe o contexto via Dependency Injection
         /// </summary>
-        /// <param name="context">Contexto do Entity Framework</param>
         public MovimentacoesController(SupermercadoEstoqueDbContext context)
         {
             _context = context;
         }
 
         // ================================
-        // GET: Movimentacoes - Listagem de movimentações
+        // GET: Movimentacoes - Listagem Principal
         // ================================
         /// <summary>
-        /// Action que exibe o histórico de movimentações de estoque
-        /// Permite filtros por data, produto e tipo de movimentação
+        /// Exibe a lista de movimentações com filtros opcionais
         /// </summary>
         /// <param name="produtoId">Filtro por produto específico</param>
-        /// <param name="tipo">Filtro por tipo (0=Entrada, 1=Saída)</param>
-        /// <param name="dataInicio">Data inicial do filtro</param>
-        /// <param name="dataFim">Data final do filtro</param>
-        /// <returns>View com lista de movimentações</returns>
-        public async Task<IActionResult> Index(int? produtoId = null, int? tipo = null,
-                                              DateTime? dataInicio = null, DateTime? dataFim = null)
+        /// <param name="tipo">Filtro por tipo de movimentação</param>
+        /// <param name="dataInicio">Filtro por data inicial</param>
+        /// <param name="dataFim">Filtro por data final</param>
+        /// <returns>View com lista de movimentações filtradas</returns>
+        public async Task<IActionResult> Index(
+            int? produtoId,
+            int? tipo,
+            DateTime? dataInicio,
+            DateTime? dataFim)
         {
-            // Query base incluindo produto relacionado
+            // Query base com Include do Produto relacionado
             var query = _context.MovimentacoesEstoque
                 .Include(m => m.Produto)
                 .AsQueryable();
 
             // ================================
-            // APLICAR FILTROS CONFORME PARÂMETROS
+            // APLICAR FILTROS
             // ================================
 
-            // Filtro por produto específico
-            if (produtoId.HasValue)
+            // Filtro por produto
+            if (produtoId.HasValue && produtoId > 0)
             {
-                query = query.Where(m => m.ProdutoId == produtoId.Value);
+                query = query.Where(m => m.ProdutoId == produtoId);
             }
 
-            // Filtro por tipo de movimentação - DEBUGGING
+            // Filtro por tipo de movimentação
             if (tipo.HasValue)
             {
-                // Log para debug - remover depois
-                System.Diagnostics.Debug.WriteLine($"Filtro tipo aplicado: {tipo.Value}");
-                query = query.Where(m => m.TipoMovimentacao == tipo.Value);
+                query = query.Where(m => m.TipoMovimentacao == tipo);
             }
 
-            // Filtro por data de início
+            // Filtro por data inicial
             if (dataInicio.HasValue)
             {
-                query = query.Where(m => m.DataMovimentacao >= dataInicio.Value);
+                query = query.Where(m => m.DataMovimentacao >= dataInicio.Value.Date);
             }
 
-            // Filtro por data fim
+            // Filtro por data final (inclui o dia inteiro)
             if (dataFim.HasValue)
             {
-                // Adicionar 23:59:59 para incluir todo o dia
                 var dataFimCompleta = dataFim.Value.Date.AddDays(1).AddTicks(-1);
                 query = query.Where(m => m.DataMovimentacao <= dataFimCompleta);
             }
@@ -90,307 +77,299 @@ namespace SupermercadoEstoque.Web.Controllers
             // Ordenar por data decrescente (mais recentes primeiro)
             var movimentacoes = await query
                 .OrderByDescending(m => m.DataMovimentacao)
-                .Take(100) // Limitar a 100 registros por performance
                 .ToListAsync();
-
-            // Debug: Log quantidade encontrada
-            System.Diagnostics.Debug.WriteLine($"Total movimentações encontradas: {movimentacoes.Count}");
 
             // ================================
             // PREPARAR DADOS PARA A VIEW
             // ================================
 
-            // Passar filtros atuais via ViewBag para manter estado do formulário
-            ViewBag.ProdutoIdFiltro = produtoId;
-            ViewBag.TipoFiltro = tipo;
-            ViewBag.DataInicioFiltro = dataInicio?.ToString("yyyy-MM-dd");
-            ViewBag.DataFimFiltro = dataFim?.ToString("yyyy-MM-dd");
-
-            // Lista de produtos para dropdown de filtro
+            // Lista de produtos para o filtro dropdown
             ViewBag.Produtos = await _context.Produtos
                 .Where(p => p.Ativo)
                 .OrderBy(p => p.Nome)
                 .Select(p => new { p.Id, p.Nome })
                 .ToListAsync();
 
+            // Manter valores dos filtros na View
+            ViewBag.ProdutoIdFiltro = produtoId;
+            ViewBag.TipoFiltro = tipo;
+            ViewBag.DataInicioFiltro = dataInicio?.ToString("yyyy-MM-dd");
+            ViewBag.DataFimFiltro = dataFim?.ToString("yyyy-MM-dd");
+
             return View(movimentacoes);
         }
 
         // ================================
-        // GET: Movimentacoes/Entrada/5 - Formulário de entrada
+        // GET: Movimentacoes/Create - Formulário de Nova Movimentação
         // ================================
         /// <summary>
-        /// Action que exibe formulário para entrada de estoque
+        /// Exibe o formulário para criar uma nova movimentação
         /// </summary>
-        /// <param name="produtoId">ID do produto para entrada</param>
-        /// <returns>View com formulário ou NotFound se produto não existir</returns>
-        public async Task<IActionResult> Entrada(int? produtoId)
+        /// <param name="produtoId">ID do produto pré-selecionado (opcional)</param>
+        /// <returns>View com formulário</returns>
+        public async Task<IActionResult> Create(int? produtoId)
         {
-            // Se não foi especificado produto, mostrar seleção
-            if (!produtoId.HasValue)
+            var viewModel = new MovimentacaoEstoqueViewModel();
+
+            // Carregar lista de produtos ativos
+            await CarregarDadosFormulario(viewModel);
+
+            // Se foi passado um produto, pré-selecionar
+            if (produtoId.HasValue)
             {
-                ViewBag.Produtos = await _context.Produtos
-                    .Where(p => p.Ativo)
-                    .OrderBy(p => p.Nome)
-                    .ToListAsync();
-                return View("SelecionarProduto");
+                viewModel.ProdutoId = produtoId.Value;
+                var produto = await _context.Produtos.FindAsync(produtoId);
+                if (produto != null)
+                {
+                    viewModel.EstoqueAtualProduto = produto.QuantidadeEstoque;
+                    viewModel.UnidadeMedida = produto.UnidadeMedida;
+                    viewModel.ProdutoNome = produto.Nome;
+                }
             }
 
-            // Buscar produto específico
-            var produto = await _context.Produtos.FindAsync(produtoId.Value);
-            if (produto == null || !produto.Ativo)
-            {
-                return NotFound();
-            }
-
-            // Criar objeto de movimentação pré-preenchido
-            var movimentacao = new MovimentacaoEstoque
-            {
-                ProdutoId = produto.Id,
-                Produto = produto,
-                TipoMovimentacao = 0, // CORRIGIDO: Entrada = 0
-                DataMovimentacao = DateTime.Now,
-                UsuarioResponsavel = "Sistema" // TODO: Substituir por usuário logado
-            };
-
-            return View(movimentacao);
+            return View(viewModel);
         }
 
         // ================================
-        // POST: Movimentacoes/Entrada - Processar entrada
+        // POST: Movimentacoes/Create - Processar Nova Movimentação
         // ================================
         /// <summary>
-        /// Action que processa entrada de estoque
-        /// Atualiza quantidade do produto e registra movimentação
+        /// Processa a criação de uma nova movimentação e atualiza o estoque
         /// </summary>
-        /// <param name="movimentacao">Dados da movimentação de entrada</param>
-        /// <returns>Redirect para listagem ou View com erros</returns>
+        /// <param name="viewModel">Dados do formulário</param>
+        /// <returns>Redirect para Index se sucesso, View com erros caso contrário</returns>
+        /// 
+
+
+
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public async Task<IActionResult> Entrada(MovimentacaoEstoque movimentacao)
+        public async Task<IActionResult> Create(MovimentacaoEstoqueViewModel viewModel)
         {
-            // Validar dados básicos
-            if (movimentacao.Quantidade <= 0)
-            {
-                ModelState.AddModelError("Quantidade", "Quantidade deve ser maior que zero");
-            }
-
-            if (string.IsNullOrWhiteSpace(movimentacao.Motivo))
-            {
-                ModelState.AddModelError("Motivo", "Motivo é obrigatório");
-            }
-
             if (ModelState.IsValid)
             {
-                // Buscar produto para atualizar
-                var produto = await _context.Produtos.FindAsync(movimentacao.ProdutoId);
+                // ================================
+                // BUSCAR PRODUTO E VALIDAR
+                // ================================
+                var produto = await _context.Produtos.FindAsync(viewModel.ProdutoId);
+
                 if (produto == null)
                 {
-                    return NotFound();
+                    ModelState.AddModelError("ProdutoId", "Produto não encontrado");
+                    await CarregarDadosFormulario(viewModel);
+                    return View(viewModel);
                 }
 
+                // Guardar estoque anterior para histórico
+                int estoqueAnterior = produto.QuantidadeEstoque;
+                int novoEstoque = estoqueAnterior;
+
+                // ================================
+                // CALCULAR NOVO ESTOQUE BASEADO NO TIPO
+                // ================================
+                var tipoMov = (TipoMovimentacao)viewModel.TipoMovimentacao;
+                int quantidadeInt = (int)Math.Round(viewModel.Quantidade);
+
+                switch (tipoMov)
+                {
+                    case TipoMovimentacao.Entrada:
+                        // Entrada: AUMENTA o estoque
+                        novoEstoque = estoqueAnterior + quantidadeInt;
+                        break;
+
+                    case TipoMovimentacao.Saida:
+                        // Saída: DIMINUI o estoque
+                        // Validar se há estoque suficiente
+                        if (quantidadeInt > estoqueAnterior)
+                        {
+                            ModelState.AddModelError("Quantidade",
+                                $"Estoque insuficiente. Disponível: {estoqueAnterior} {produto.UnidadeMedida}");
+                            await CarregarDadosFormulario(viewModel);
+                            return View(viewModel);
+                        }
+                        novoEstoque = estoqueAnterior - quantidadeInt;
+                        break;
+
+                    case TipoMovimentacao.Correcao:
+                        // Correção: pode aumentar ou diminuir
+                        // Se quantidade positiva = encontrou mais, se negativa = encontrou menos
+                        // Para simplificar: usuário informa o estoque REAL contado
+                        // E a quantidade da movimentação será a DIFERENÇA
+                        // Mas no nosso caso, vamos manter simples: quantidade informada é a diferença
+                        novoEstoque = estoqueAnterior + quantidadeInt; // Pode ser + ou -
+                        if (novoEstoque < 0)
+                        {
+                            ModelState.AddModelError("Quantidade",
+                                "A correção resultaria em estoque negativo");
+                            await CarregarDadosFormulario(viewModel);
+                            return View(viewModel);
+                        }
+                        break;
+
+                    case TipoMovimentacao.Perda:
+                        // Perda: SEMPRE diminui o estoque
+                        if (quantidadeInt > estoqueAnterior)
+                        {
+                            ModelState.AddModelError("Quantidade",
+                                $"Quantidade de perda maior que o estoque. Disponível: {estoqueAnterior} {produto.UnidadeMedida}");
+                            await CarregarDadosFormulario(viewModel);
+                            return View(viewModel);
+                        }
+                        novoEstoque = estoqueAnterior - quantidadeInt;
+                        break;
+
+                    default:
+                        ModelState.AddModelError("TipoMovimentacao", "Tipo de movimentação inválido");
+                        await CarregarDadosFormulario(viewModel);
+                        return View(viewModel);
+                }
+
+                // ================================
+                // CRIAR REGISTRO DE MOVIMENTAÇÃO
+                // ================================
+                var movimentacao = new MovimentacaoEstoque
+                {
+                    ProdutoId = viewModel.ProdutoId,
+                    TipoMovimentacao = viewModel.TipoMovimentacao,
+                    Quantidade = viewModel.Quantidade,
+                    Motivo = viewModel.Motivo,
+                    Observacoes = viewModel.Observacoes,
+                    NumeroDocumento = viewModel.NumeroDocumento,
+                    PrecoUnitario = viewModel.PrecoUnitario,
+                    DataMovimentacao = DateTime.Now,
+                    UsuarioResponsavel = "Sistema" // TODO: Pegar do usuário logado
+                };
+
+                // ================================
+                // ATUALIZAR ESTOQUE DO PRODUTO
+                // ================================
+                produto.QuantidadeEstoque = novoEstoque;
+                produto.DataUltimaAtualizacao = DateTime.Now;
+
+                // ================================
+                // SALVAR NO BANCO (TRANSAÇÃO)
+                // ================================
+                using var transaction = await _context.Database.BeginTransactionAsync();
                 try
                 {
-                    // Iniciar transação para garantir consistência
-                    using var transaction = await _context.Database.BeginTransactionAsync();
-
-                    // ================================
-                    // ATUALIZAR ESTOQUE DO PRODUTO - CORREÇÃO AQUI
-                    // ================================
-                    produto.QuantidadeEstoque += (int)movimentacao.Quantidade; // Cast explícito
-                    produto.DataUltimaAtualizacao = DateTime.Now;
-
-                    // ================================
-                    // REGISTRAR MOVIMENTAÇÃO
-                    // ================================
-                    movimentacao.DataMovimentacao = DateTime.Now;
-                    movimentacao.TipoMovimentacao = 0; // CORRIGIDO: Entrada = 0
-                    movimentacao.UsuarioResponsavel = "Sistema"; // TODO: Usuário logado
-
                     _context.MovimentacoesEstoque.Add(movimentacao);
+                    _context.Produtos.Update(produto);
                     await _context.SaveChangesAsync();
-
-                    // Confirmar transação
                     await transaction.CommitAsync();
 
-                    // Sucesso: redirecionar com mensagem
-                    TempData["Sucesso"] = $"Entrada registrada! Adicionadas {movimentacao.Quantidade:N0} unidades ao estoque.";
-                    return RedirectToAction("Details", "Produtos", new { id = produto.Id });
+                    // Mensagem de sucesso
+                    TempData["Sucesso"] = $"Movimentação registrada com sucesso! " +
+                        $"Estoque de '{produto.Nome}': {estoqueAnterior} → {novoEstoque} {produto.UnidadeMedida}";
+
+                    return RedirectToAction(nameof(Index));
                 }
                 catch (Exception ex)
                 {
-                    // Em caso de erro, fazer rollback
-                    ModelState.AddModelError("", $"Erro ao processar entrada: {ex.Message}");
+                    await transaction.RollbackAsync();
+                    ModelState.AddModelError("", $"Erro ao salvar: {ex.Message}");
                 }
             }
 
-            // Se chegou até aqui, houve erro - recarregar produto e mostrar form
-            movimentacao.Produto = await _context.Produtos.FindAsync(movimentacao.ProdutoId);
-            return View(movimentacao);
+            // Se chegou aqui, houve erro - recarregar dados do formulário
+            await CarregarDadosFormulario(viewModel);
+            return View(viewModel);
         }
 
         // ================================
-        // GET: Movimentacoes/Saida/5 - Formulário de saída
+        // GET: Movimentacoes/Details/5 - Detalhes da Movimentação
         // ================================
         /// <summary>
-        /// Action que exibe formulário para saída de estoque
+        /// Exibe os detalhes de uma movimentação específica
         /// </summary>
-        /// <param name="produtoId">ID do produto para saída</param>
-        /// <returns>View com formulário ou NotFound se produto não existir</returns>
-        public async Task<IActionResult> Saida(int? produtoId)
+        /// <param name="id">ID da movimentação</param>
+        /// <returns>View com detalhes ou NotFound</returns>
+        public async Task<IActionResult> Details(int? id)
         {
-            // Se não foi especificado produto, mostrar seleção
-            if (!produtoId.HasValue)
-            {
-                ViewBag.Produtos = await _context.Produtos
-                    .Where(p => p.Ativo && p.QuantidadeEstoque > 0) // Apenas produtos com estoque
-                    .OrderBy(p => p.Nome)
-                    .ToListAsync();
-                return View("SelecionarProduto");
-            }
-
-            // Buscar produto específico
-            var produto = await _context.Produtos.FindAsync(produtoId.Value);
-            if (produto == null || !produto.Ativo)
+            if (id == null)
             {
                 return NotFound();
             }
 
-            // Verificar se tem estoque disponível
-            if (produto.QuantidadeEstoque <= 0)
-            {
-                TempData["Erro"] = "Este produto não possui estoque disponível para saída.";
-                return RedirectToAction("Details", "Produtos", new { id = produto.Id });
-            }
+            var movimentacao = await _context.MovimentacoesEstoque
+                .Include(m => m.Produto)
+                .FirstOrDefaultAsync(m => m.Id == id);
 
-            // Criar objeto de movimentação pré-preenchido
-            var movimentacao = new MovimentacaoEstoque
+            if (movimentacao == null)
             {
-                ProdutoId = produto.Id,
-                Produto = produto,
-                TipoMovimentacao = 1, // CORRIGIDO: Saída = 1
-                DataMovimentacao = DateTime.Now,
-                UsuarioResponsavel = "Sistema" // TODO: Substituir por usuário logado
-            };
+                return NotFound();
+            }
 
             return View(movimentacao);
         }
 
         // ================================
-        // POST: Movimentacoes/Saida - Processar saída
+        // API: Buscar dados do produto (AJAX)
         // ================================
         /// <summary>
-        /// Action que processa saída de estoque
-        /// Valida disponibilidade e atualiza quantidade do produto
+        /// Endpoint AJAX para buscar dados do produto selecionado
+        /// Usado para atualizar o formulário dinamicamente
         /// </summary>
-        /// <param name="movimentacao">Dados da movimentação de saída</param>
-        /// <returns>Redirect para listagem ou View com erros</returns>
-        [HttpPost]
-        [ValidateAntiForgeryToken]
-        public async Task<IActionResult> Saida(MovimentacaoEstoque movimentacao)
+        /// <param name="id">ID do produto</param>
+        /// <returns>JSON com dados do produto</returns>
+        [HttpGet]
+        public async Task<IActionResult> GetProdutoInfo(int id)
         {
-            // Validar dados básicos
-            if (movimentacao.Quantidade <= 0)
-            {
-                ModelState.AddModelError("Quantidade", "Quantidade deve ser maior que zero");
-            }
+            var produto = await _context.Produtos
+                .Where(p => p.Id == id)
+                .Select(p => new
+                {
+                    p.Id,
+                    p.Nome,
+                    p.Codigo,
+                    p.QuantidadeEstoque,
+                    p.UnidadeMedida,
+                    p.EstoqueMinimo,
+                    p.PrecoVenda,
+                    p.PrecoCusto,
+                    EstoqueBaixo = p.QuantidadeEstoque <= p.EstoqueMinimo
+                })
+                .FirstOrDefaultAsync();
 
-            if (string.IsNullOrWhiteSpace(movimentacao.Motivo))
-            {
-                ModelState.AddModelError("Motivo", "Motivo é obrigatório");
-            }
-
-            // Buscar produto para validar estoque
-            var produto = await _context.Produtos.FindAsync(movimentacao.ProdutoId);
             if (produto == null)
             {
                 return NotFound();
             }
 
-            // Validar se há estoque suficiente
-            if ((int)movimentacao.Quantidade > produto.QuantidadeEstoque) // Cast explícito
-            {
-                ModelState.AddModelError("Quantidade",
-                    $"Quantidade solicitada ({movimentacao.Quantidade:N0}) maior que estoque disponível ({produto.QuantidadeEstoque:N0})");
-            }
-
-            if (ModelState.IsValid)
-            {
-                try
-                {
-                    // Iniciar transação
-                    using var transaction = await _context.Database.BeginTransactionAsync();
-
-                    // ================================
-                    // ATUALIZAR ESTOQUE DO PRODUTO - CORREÇÃO AQUI
-                    // ================================
-                    produto.QuantidadeEstoque -= (int)movimentacao.Quantidade; // Cast explícito
-                    produto.DataUltimaAtualizacao = DateTime.Now;
-
-                    // ================================
-                    // REGISTRAR MOVIMENTAÇÃO
-                    // ================================
-                    movimentacao.DataMovimentacao = DateTime.Now;
-                    movimentacao.TipoMovimentacao = 1; // CORRIGIDO: Saída = 1
-                    movimentacao.UsuarioResponsavel = "Sistema"; // TODO: Usuário logado
-
-                    _context.MovimentacoesEstoque.Add(movimentacao);
-                    await _context.SaveChangesAsync();
-
-                    // Confirmar transação
-                    await transaction.CommitAsync();
-
-                    // Sucesso: redirecionar com mensagem
-                    var mensagem = $"Saída registrada! Retiradas {movimentacao.Quantidade:N0} unidades do estoque.";
-
-                    // Adicionar alerta se estoque ficou baixo
-                    if (produto.QuantidadeEstoque <= produto.EstoqueMinimo)
-                    {
-                        mensagem += $" ⚠️ ATENÇÃO: Estoque abaixo do mínimo ({produto.EstoqueMinimo:N0})!";
-                    }
-
-                    TempData["Sucesso"] = mensagem;
-                    return RedirectToAction("Details", "Produtos", new { id = produto.Id });
-                }
-                catch (Exception ex)
-                {
-                    ModelState.AddModelError("", $"Erro ao processar saída: {ex.Message}");
-                }
-            }
-
-            // Se chegou até aqui, houve erro - recarregar produto
-            movimentacao.Produto = produto;
-            return View(movimentacao);
+            return Json(produto);
         }
 
         // ================================
-        // Método auxiliar para estatísticas
+        // MÉTODO PRIVADO: Carregar dados do formulário
         // ================================
         /// <summary>
-        /// Método privado para calcular estatísticas das movimentações
+        /// Carrega as listas de dropdown para o formulário
         /// </summary>
-        /// <returns>Objeto anônimo com estatísticas</returns>
-        private async Task<object> ObterEstatisticas()
+        /// <param name="viewModel">ViewModel a ser preenchido</param>
+        private async Task CarregarDadosFormulario(MovimentacaoEstoqueViewModel viewModel)
         {
-            var hoje = DateTime.Today;
-            var inicioMes = new DateTime(hoje.Year, hoje.Month, 1);
+            // Lista de produtos ativos ordenados por nome
+            var produtos = await _context.Produtos
+                .Where(p => p.Ativo)
+                .OrderBy(p => p.Nome)
+                .Select(p => new
+                {
+                    p.Id,
+                    Display = $"{p.Nome} ({p.Codigo}) - Estoque: {p.QuantidadeEstoque} {p.UnidadeMedida}"
+                })
+                .ToListAsync();
 
-            return new
+            viewModel.Produtos = new SelectList(produtos, "Id", "Display", viewModel.ProdutoId);
+
+            // Lista de tipos de movimentação
+            var tipos = new List<object>
             {
-                MovimentacoesHoje = await _context.MovimentacoesEstoque
-                    .CountAsync(m => m.DataMovimentacao >= hoje),
-
-                MovimentacoesMes = await _context.MovimentacoesEstoque
-                    .CountAsync(m => m.DataMovimentacao >= inicioMes),
-
-                EntradasHoje = await _context.MovimentacoesEstoque
-                    .Where(m => m.TipoMovimentacao == 0 && m.DataMovimentacao >= hoje) // CORRIGIDO: 0
-                    .SumAsync(m => (int)m.Quantidade),
-
-                SaidasHoje = await _context.MovimentacoesEstoque
-                    .Where(m => m.TipoMovimentacao == 1 && m.DataMovimentacao >= hoje) // CORRIGIDO: 1
-                    .SumAsync(m => (int)m.Quantidade)
+                new { Id = 0, Nome = "📦 Entrada (Compra, Reposição)" },
+                new { Id = 1, Nome = "🛒 Saída (Venda)" },
+                new { Id = 2, Nome = "📝 Correção de Inventário" },
+                new { Id = 4, Nome = "⚠️ Perda (Vencido, Danificado)" }
             };
+
+            viewModel.TiposMovimentacao = new SelectList(tipos, "Id", "Nome", viewModel.TipoMovimentacao);
         }
     }
 }
