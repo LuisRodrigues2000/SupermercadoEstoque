@@ -84,6 +84,22 @@ namespace SupermercadoEstoque.Infrastructure.Models
         public string? NumeroDocumento { get; set; }
 
         // ================================
+        // CAMPOS DE HISTÓRICO DE ESTOQUE
+        // ================================
+
+        /// <summary>
+        /// Quantidade em estoque ANTES da movimentação
+        /// </summary>
+        [Required]
+        public int EstoqueAnterior { get; set; }
+
+        /// <summary>
+        /// Quantidade em estoque APÓS a movimentação
+        /// </summary>
+        [Required]
+        public int EstoqueAtual { get; set; }
+
+        // ================================
         // PROPRIEDADES CALCULADAS
         // ================================
 

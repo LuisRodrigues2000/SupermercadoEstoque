@@ -146,134 +146,155 @@ namespace SupermercadoEstoque.Web.Controllers
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> Create(MovimentacaoEstoqueViewModel viewModel)
         {
-            if (ModelState.IsValid)
+            // ================================
+            // VALIDAÇÃO DO MODELSTATE
+            // ================================
+            if (!ModelState.IsValid)
             {
-                // ================================
-                // BUSCAR PRODUTO E VALIDAR
-                // ================================
-                var produto = await _context.Produtos.FindAsync(viewModel.ProdutoId);
+                var erros = ModelState
+                    .Where(x => x.Value.Errors.Count > 0)
+                    .Select(x => new { Campo = x.Key, Erros = x.Value.Errors.Select(e => e.ErrorMessage) })
+                    .ToList();
 
-                if (produto == null)
+                foreach (var erro in erros)
                 {
-                    ModelState.AddModelError("ProdutoId", "Produto não encontrado");
-                    await CarregarDadosFormulario(viewModel);
-                    return View(viewModel);
+                    foreach (var msg in erro.Erros)
+                    {
+                        ModelState.AddModelError("", $"Campo '{erro.Campo}': {msg}");
+                    }
                 }
 
-                // Guardar estoque anterior para histórico
-                int estoqueAnterior = produto.QuantidadeEstoque;
-                int novoEstoque = estoqueAnterior;
-
-                // ================================
-                // CALCULAR NOVO ESTOQUE BASEADO NO TIPO
-                // ================================
-                var tipoMov = (TipoMovimentacao)viewModel.TipoMovimentacao;
-                int quantidadeInt = (int)Math.Round(viewModel.Quantidade);
-
-                switch (tipoMov)
-                {
-                    case TipoMovimentacao.Entrada:
-                        // Entrada: AUMENTA o estoque
-                        novoEstoque = estoqueAnterior + quantidadeInt;
-                        break;
-
-                    case TipoMovimentacao.Saida:
-                        // Saída: DIMINUI o estoque
-                        // Validar se há estoque suficiente
-                        if (quantidadeInt > estoqueAnterior)
-                        {
-                            ModelState.AddModelError("Quantidade",
-                                $"Estoque insuficiente. Disponível: {estoqueAnterior} {produto.UnidadeMedida}");
-                            await CarregarDadosFormulario(viewModel);
-                            return View(viewModel);
-                        }
-                        novoEstoque = estoqueAnterior - quantidadeInt;
-                        break;
-
-                    case TipoMovimentacao.Correcao:
-                        // Correção: pode aumentar ou diminuir
-                        // Se quantidade positiva = encontrou mais, se negativa = encontrou menos
-                        // Para simplificar: usuário informa o estoque REAL contado
-                        // E a quantidade da movimentação será a DIFERENÇA
-                        // Mas no nosso caso, vamos manter simples: quantidade informada é a diferença
-                        novoEstoque = estoqueAnterior + quantidadeInt; // Pode ser + ou -
-                        if (novoEstoque < 0)
-                        {
-                            ModelState.AddModelError("Quantidade",
-                                "A correção resultaria em estoque negativo");
-                            await CarregarDadosFormulario(viewModel);
-                            return View(viewModel);
-                        }
-                        break;
-
-                    case TipoMovimentacao.Perda:
-                        // Perda: SEMPRE diminui o estoque
-                        if (quantidadeInt > estoqueAnterior)
-                        {
-                            ModelState.AddModelError("Quantidade",
-                                $"Quantidade de perda maior que o estoque. Disponível: {estoqueAnterior} {produto.UnidadeMedida}");
-                            await CarregarDadosFormulario(viewModel);
-                            return View(viewModel);
-                        }
-                        novoEstoque = estoqueAnterior - quantidadeInt;
-                        break;
-
-                    default:
-                        ModelState.AddModelError("TipoMovimentacao", "Tipo de movimentação inválido");
-                        await CarregarDadosFormulario(viewModel);
-                        return View(viewModel);
-                }
-
-                // ================================
-                // CRIAR REGISTRO DE MOVIMENTAÇÃO
-                // ================================
-                var movimentacao = new MovimentacaoEstoque
-                {
-                    ProdutoId = viewModel.ProdutoId,
-                    TipoMovimentacao = viewModel.TipoMovimentacao,
-                    Quantidade = viewModel.Quantidade,
-                    Motivo = viewModel.Motivo,
-                    Observacoes = viewModel.Observacoes,
-                    NumeroDocumento = viewModel.NumeroDocumento,
-                    PrecoUnitario = viewModel.PrecoUnitario,
-                    DataMovimentacao = DateTime.Now,
-                    UsuarioResponsavel = "Sistema" // TODO: Pegar do usuário logado
-                };
-
-                // ================================
-                // ATUALIZAR ESTOQUE DO PRODUTO
-                // ================================
-                produto.QuantidadeEstoque = novoEstoque;
-                produto.DataUltimaAtualizacao = DateTime.Now;
-
-                // ================================
-                // SALVAR NO BANCO (TRANSAÇÃO)
-                // ================================
-                using var transaction = await _context.Database.BeginTransactionAsync();
-                try
-                {
-                    _context.MovimentacoesEstoque.Add(movimentacao);
-                    _context.Produtos.Update(produto);
-                    await _context.SaveChangesAsync();
-                    await transaction.CommitAsync();
-
-                    // Mensagem de sucesso
-                    TempData["Sucesso"] = $"Movimentação registrada com sucesso! " +
-                        $"Estoque de '{produto.Nome}': {estoqueAnterior} → {novoEstoque} {produto.UnidadeMedida}";
-
-                    return RedirectToAction(nameof(Index));
-                }
-                catch (Exception ex)
-                {
-                    await transaction.RollbackAsync();
-                    ModelState.AddModelError("", $"Erro ao salvar: {ex.Message}");
-                }
+                await CarregarDadosFormulario(viewModel);
+                return View(viewModel);
             }
 
-            // Se chegou aqui, houve erro - recarregar dados do formulário
-            await CarregarDadosFormulario(viewModel);
-            return View(viewModel);
+            // ================================
+            // BUSCAR PRODUTO E VALIDAR
+            // ================================
+            var produto = await _context.Produtos.FindAsync(viewModel.ProdutoId);
+
+            if (produto == null)
+            {
+                ModelState.AddModelError("ProdutoId", "Produto não encontrado");
+                await CarregarDadosFormulario(viewModel);
+                return View(viewModel);
+            }
+
+            // ================================
+            // VARIÁVEIS DE ESTOQUE
+            // ================================
+            int estoqueAnterior = produto.QuantidadeEstoque;
+            int novoEstoque = estoqueAnterior;
+            int quantidadeInt = (int)Math.Round(viewModel.Quantidade);
+            var tipoMov = (TipoMovimentacao)viewModel.TipoMovimentacao;
+
+            // ================================
+            // CALCULAR NOVO ESTOQUE BASEADO NO TIPO
+            // ================================
+            switch (tipoMov)
+            {
+                case TipoMovimentacao.Entrada:
+                    novoEstoque = estoqueAnterior + quantidadeInt;
+                    break;
+
+                case TipoMovimentacao.Saida:
+                    if (quantidadeInt > estoqueAnterior)
+                    {
+                        ModelState.AddModelError("Quantidade",
+                            $"Estoque insuficiente. Disponível: {estoqueAnterior} {produto.UnidadeMedida}");
+                        await CarregarDadosFormulario(viewModel);
+                        return View(viewModel);
+                    }
+                    novoEstoque = estoqueAnterior - quantidadeInt;
+                    break;
+
+                case TipoMovimentacao.Correcao:
+                    novoEstoque = estoqueAnterior + quantidadeInt;
+                    if (novoEstoque < 0)
+                    {
+                        ModelState.AddModelError("Quantidade", "A correção resultaria em estoque negativo");
+                        await CarregarDadosFormulario(viewModel);
+                        return View(viewModel);
+                    }
+                    break;
+
+                case TipoMovimentacao.Perda:
+                    if (quantidadeInt > estoqueAnterior)
+                    {
+                        ModelState.AddModelError("Quantidade",
+                            $"Quantidade de perda maior que o estoque. Disponível: {estoqueAnterior} {produto.UnidadeMedida}");
+                        await CarregarDadosFormulario(viewModel);
+                        return View(viewModel);
+                    }
+                    novoEstoque = estoqueAnterior - quantidadeInt;
+                    break;
+
+                default:
+                    ModelState.AddModelError("TipoMovimentacao", "Tipo de movimentação inválido");
+                    await CarregarDadosFormulario(viewModel);
+                    return View(viewModel);
+            }
+
+            // ================================
+            // CRIAR REGISTRO DE MOVIMENTAÇÃO
+            // ================================
+            var movimentacao = new MovimentacaoEstoque
+            {
+                ProdutoId = viewModel.ProdutoId,
+                TipoMovimentacao = viewModel.TipoMovimentacao,
+                Quantidade = viewModel.Quantidade,
+                Motivo = viewModel.Motivo,
+                Observacoes = viewModel.Observacoes ?? string.Empty,
+                NumeroDocumento = viewModel.NumeroDocumento ?? string.Empty,
+                PrecoUnitario = viewModel.PrecoUnitario ?? 0,
+                DataMovimentacao = DateTime.Now,
+                UsuarioResponsavel = "Sistema",
+                EstoqueAnterior = estoqueAnterior,  
+                EstoqueAtual = novoEstoque          
+            };
+
+            // ================================
+            // ATUALIZAR ESTOQUE DO PRODUTO
+            // ================================
+            produto.QuantidadeEstoque = novoEstoque;
+            produto.DataUltimaAtualizacao = DateTime.Now;
+
+            // ================================
+            // SALVAR NO BANCO (TRANSAÇÃO)
+            // ================================
+            using var transaction = await _context.Database.BeginTransactionAsync();
+            try
+            {
+                _context.MovimentacoesEstoque.Add(movimentacao);
+                _context.Produtos.Update(produto);
+                await _context.SaveChangesAsync();
+                await transaction.CommitAsync();
+
+                TempData["Sucesso"] = $"Movimentação registrada com sucesso! " +
+                    $"Estoque de '{produto.Nome}': {estoqueAnterior} → {novoEstoque} {produto.UnidadeMedida}";
+
+                return RedirectToAction(nameof(Index));
+            }
+            catch (Exception ex)
+            {
+                await transaction.RollbackAsync();
+
+                var mensagemErro = ex.Message;
+                if (ex.InnerException != null)
+                {
+                    mensagemErro += " | Detalhe: " + ex.InnerException.Message;
+                    if (ex.InnerException.InnerException != null)
+                    {
+                        mensagemErro += " | " + ex.InnerException.InnerException.Message;
+                    }
+                }
+
+                ModelState.AddModelError("", $"Erro ao salvar: {mensagemErro}");
+                await CarregarDadosFormulario(viewModel);
+                return View(viewModel);
+            }
         }
+
 
         // ================================
         // GET: Movimentacoes/Details/5 - Detalhes da Movimentação
