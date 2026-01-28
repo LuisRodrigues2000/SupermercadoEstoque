@@ -4,6 +4,8 @@ using Microsoft.EntityFrameworkCore;
 using SupermercadoEstoque.Infrastructure.Data;
 using SupermercadoEstoque.Infrastructure.Models;
 using SupermercadoEstoque.Web.ViewModels;
+using SupermercadoEstoque.Infrastructure.Models.Enums;
+
 
 namespace SupermercadoEstoque.Web.Controllers
 {
@@ -36,7 +38,7 @@ namespace SupermercadoEstoque.Web.Controllers
         /// <returns>View com lista de movimentações filtradas</returns>
         public async Task<IActionResult> Index(
             int? produtoId,
-            int? tipo,
+            TipoMovimentacao? tipo,
             DateTime? dataInicio,
             DateTime? dataFim)
         {
@@ -58,8 +60,9 @@ namespace SupermercadoEstoque.Web.Controllers
             // Filtro por tipo de movimentação
             if (tipo.HasValue)
             {
-                query = query.Where(m => m.TipoMovimentacao == tipo);
+                query = query.Where(m => m.TipoMovimentacao == tipo.Value);
             }
+
 
             // Filtro por data inicial
             if (dataInicio.HasValue)
@@ -152,8 +155,8 @@ namespace SupermercadoEstoque.Web.Controllers
             if (!ModelState.IsValid)
             {
                 var erros = ModelState
-                    .Where(x => x.Value.Errors.Count > 0)
-                    .Select(x => new { Campo = x.Key, Erros = x.Value.Errors.Select(e => e.ErrorMessage) })
+                    .Where(x => x.Value?.Errors?.Count > 0)
+                    .Select(x => new { Campo = x.Key, Erros = x.Value!.Errors.Select(e => e.ErrorMessage) })
                     .ToList();
 
                 foreach (var erro in erros)
@@ -167,6 +170,7 @@ namespace SupermercadoEstoque.Web.Controllers
                 await CarregarDadosFormulario(viewModel);
                 return View(viewModel);
             }
+
 
             // ================================
             // BUSCAR PRODUTO E VALIDAR
@@ -241,7 +245,7 @@ namespace SupermercadoEstoque.Web.Controllers
             var movimentacao = new MovimentacaoEstoque
             {
                 ProdutoId = viewModel.ProdutoId,
-                TipoMovimentacao = viewModel.TipoMovimentacao,
+                TipoMovimentacao = (TipoMovimentacao)viewModel.TipoMovimentacao,
                 Quantidade = viewModel.Quantidade,
                 Motivo = viewModel.Motivo,
                 Observacoes = viewModel.Observacoes ?? string.Empty,

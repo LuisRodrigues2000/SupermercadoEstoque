@@ -1,4 +1,5 @@
 ﻿@model IEnumerable<SupermercadoEstoque.Infrastructure.Models.MovimentacaoEstoque>
+@using SupermercadoEstoque.Infrastructure.Models.Enums
 
 @{
     ViewData["Title"] = "Movimentações de Estoque";
@@ -22,8 +23,9 @@
             <a href="@Url.Action("Create", "Movimentacoes")" class="btn btn-success">
                 <i class="bi bi-plus-lg me-1"></i>Nova Movimentação
             </a>
-
-
+        </div>
+    </div> 
+</div> 
 <!-- ================================ -->
 <!-- FILTROS E PESQUISA AVANÇADA -->
 <!-- ================================ -->
@@ -40,29 +42,42 @@
                     <!-- Filtro por produto -->
                     <div class="col-lg-3 col-md-4">
                         <label for="produtoId" class="form-label small text-muted fw-semibold">PRODUTO</label>
-                        <select name="produtoId" id="produtoId" class="form-select">
-                            <option value="">Todos os produtos</option>
-                            @if (ViewBag.Produtos != null)
+                        <!select name="produtoId" id="produtoId" class="form-select">
+                        <option value="">Todos os produtos</option>
+                        @if (ViewBag.Produtos != null)
+                        {
+                            foreach (dynamic produto in ViewBag.Produtos)
                             {
-                                @foreach (dynamic produto in ViewBag.Produtos)
-                                {
-                                    <option value="@produto.Id" selected="@(ViewBag.ProdutoIdFiltro?.ToString() == produto.Id.ToString() ? "selected" : null)">
-                                        @produto.Nome
-                                    </option>
-                                }
+                                var isSelected = ViewBag.ProdutoIdFiltro?.ToString() == produto.Id.ToString();
+                                <!option value="@produto.Id" selected="@isSelected">
+                                @produto.Nome
+                                </!option>
                             }
-                        </select>
+                        }
+                        </!select>
                     </div>
+
 
                     <!-- Filtro por tipo -->
                     <div class="col-lg-2 col-md-3">
                         <label for="tipo" class="form-label small text-muted fw-semibold">TIPO</label>
-                        <select name="tipo" id="tipo" class="form-select">
-                            <option value="">Todos os tipos</option>
-                            <option value="1" selected="@(ViewBag.TipoFiltro?.ToString() == "1" ? "selected" : null)">Entrada</option>
-                            <option value="2" selected="@(ViewBag.TipoFiltro?.ToString() == "2" ? "selected" : null)">Saída</option>
-                        </select>
+                        @{
+                            var tipoSelecionado = ViewBag.TipoFiltro != null ? ((int)ViewBag.TipoFiltro).ToString() : "";
+                            var tiposMovimentacao = new List<SelectListItem>
+                                                {
+                                                new SelectListItem("Todos os tipos", "", tipoSelecionado == ""),
+                                                new SelectListItem("Entrada", "0", tipoSelecionado == "0"),
+                                                new SelectListItem("Saída", "1", tipoSelecionado == "1"),
+                                                new SelectListItem("Correção", "2", tipoSelecionado == "2"),
+                                                new SelectListItem("Perda", "3", tipoSelecionado == "3")
+                                                };
+                        }
+                        @Html.DropDownList("tipo", tiposMovimentacao, new { @class = "form-select", id = "tipo" })
                     </div>
+
+
+
+
 
                     <!-- Data início -->
                     <div class="col-lg-2 col-md-3">
@@ -122,7 +137,7 @@
                     <div>
                         <small class="text-muted d-block">Entradas</small>
                         <strong class="h6 mb-0 text-success">
-                            @Model.Where(m => m.TipoMovimentacao == 0).Count()
+                            @Model.Count(m => m.TipoMovimentacao == TipoMovimentacao.Entrada)
                         </strong>
                     </div>
                 </div>
@@ -136,9 +151,10 @@
                 <div class="d-flex align-items-center">
                     <i class="bi bi-arrow-down-circle text-danger fs-4 me-3"></i>
                     <div>
-                        <small class="text-muted d-block">Saídas</small>
+                        <small class="text-muted d-block">Saídas/Perdas</small>
                         <strong class="h6 mb-0 text-danger">
-                            @Model.Where(m => m.TipoMovimentacao == 1 || m.TipoMovimentacao == 4).Count()
+                            @Model.Count(m => m.TipoMovimentacao == TipoMovimentacao.Saida ||
+                            m.TipoMovimentacao == TipoMovimentacao.Perda)
                         </strong>
                     </div>
                 </div>
@@ -155,8 +171,11 @@
                         <small class="text-muted d-block">Saldo Período</small>
                         <strong class="h6 mb-0">
                             @{
-                                var entradas = Model.Where(m => m.TipoMovimentacao == 1).Sum(m => (int)m.Quantidade);
-                                var saidas = Model.Where(m => m.TipoMovimentacao == 2).Sum(m => (int)m.Quantidade);
+                                var entradas = Model.Where(m => m.TipoMovimentacao == TipoMovimentacao.Entrada)
+                                .Sum(m => (int)m.Quantidade);
+                                var saidas = Model.Where(m => m.TipoMovimentacao == TipoMovimentacao.Saida ||
+                                m.TipoMovimentacao == TipoMovimentacao.Perda)
+                                .Sum(m => (int)m.Quantidade);
                                 var saldo = entradas - saidas;
                                 var corSaldo = saldo >= 0 ? "text-success" : "text-danger";
                                 var sinalSaldo = saldo >= 0 ? "+" : "";
@@ -230,11 +249,11 @@
                                                 </div>
                                                 <div class="flex-grow-1 min-width-0">
                                                     <div class="fw-semibold text-truncate" style="max-width: 200px;"
-                                                         title="@movimentacao.Produto.Nome">
-                                                        @movimentacao.Produto.Nome
+                                                         title="@movimentacao.Produto?.Nome">
+                                                        @movimentacao.Produto?.Nome
                                                     </div>
                                                     <small class="text-muted">
-                                                        #@movimentacao.Produto.Codigo
+                                                        #@movimentacao.Produto?.Codigo
                                                     </small>
                                                 </div>
                                             </div>
@@ -243,15 +262,28 @@
                                         <!-- Tipo de movimentação -->
                                         <td class="px-3 py-3 text-center">
                                             @{
-                                                var tipoMov = (SupermercadoEstoque.Infrastructure.Models.TipoMovimentacao)movimentacao.TipoMovimentacao;
-                                                var corBadge = tipoMov.GetCorBadge();
-                                                var icone = tipoMov.GetIcone();
-                                                var nomeTipo = tipoMov switch
+                                                var corBadge = movimentacao.TipoMovimentacao switch
                                                 {
-                                                    SupermercadoEstoque.Infrastructure.Models.TipoMovimentacao.Entrada => "ENTRADA",
-                                                    SupermercadoEstoque.Infrastructure.Models.TipoMovimentacao.Saida => "SAÍDA",
-                                                    SupermercadoEstoque.Infrastructure.Models.TipoMovimentacao.Correcao => "CORREÇÃO",
-                                                    SupermercadoEstoque.Infrastructure.Models.TipoMovimentacao.Perda => "PERDA",
+                                                    TipoMovimentacao.Entrada => "success",
+                                                    TipoMovimentacao.Saida => "danger",
+                                                    TipoMovimentacao.Correcao => "warning",
+                                                    TipoMovimentacao.Perda => "dark",
+                                                    _ => "secondary"
+                                                };
+                                                var icone = movimentacao.TipoMovimentacao switch
+                                                {
+                                                    TipoMovimentacao.Entrada => "bi-arrow-up-circle",
+                                                    TipoMovimentacao.Saida => "bi-arrow-down-circle",
+                                                    TipoMovimentacao.Correcao => "bi-pencil-square",
+                                                    TipoMovimentacao.Perda => "bi-x-circle",
+                                                    _ => "bi-question-circle"
+                                                };
+                                                var nomeTipo = movimentacao.TipoMovimentacao switch
+                                                {
+                                                    TipoMovimentacao.Entrada => "ENTRADA",
+                                                    TipoMovimentacao.Saida => "SAÍDA",
+                                                    TipoMovimentacao.Correcao => "CORREÇÃO",
+                                                    TipoMovimentacao.Perda => "PERDA",
                                                     _ => "OUTRO"
                                                 };
                                             }
@@ -264,13 +296,14 @@
                                         <td class="px-3 py-3 text-center">
                                             @{
                                                 var quantidadeFormatada = movimentacao.Quantidade.ToString("N0");
-                                                var sinalQuantidade = movimentacao.TipoMovimentacao == 1 ? "+" : "-";
-                                                var corQuantidade = movimentacao.TipoMovimentacao == 1 ? "text-success" : "text-danger";
+                                                var isPositivo = movimentacao.TipoMovimentacao == TipoMovimentacao.Entrada;
+                                                var sinalQuantidade = isPositivo ? "+" : "-";
+                                                var corQuantidade = isPositivo ? "text-success" : "text-danger";
                                             }
                                             <div class="fw-bold @corQuantidade">
                                                 @sinalQuantidade@quantidadeFormatada
                                             </div>
-                                            <small class="text-muted">@movimentacao.Produto.UnidadeMedida</small>
+                                            <small class="text-muted">@movimentacao.Produto?.UnidadeMedida</small>
                                         </td>
 
                                         <!-- Motivo -->
@@ -307,8 +340,8 @@
                             Não há movimentações que correspondam aos filtros aplicados.
                         </p>
                         <div class="d-flex justify-content-center gap-2">
-                            <a href="@Url.Action("Entrada")" class="btn btn-success">
-                                <i class="bi bi-arrow-up-circle me-1"></i>Primeira Entrada
+                            <a href="@Url.Action("Create")" class="btn btn-success">
+                                <i class="bi bi-plus-lg me-1"></i>Nova Movimentação
                             </a>
                             <a href="@Url.Action("Index")" class="btn btn-outline-primary">
                                 <i class="bi bi-arrow-clockwise me-1"></i>Limpar Filtros
@@ -326,10 +359,6 @@
 <!-- ================================ -->
 @section Scripts {
     <script>
-        // ================================
-        // JAVASCRIPT: Funcionalidades da listagem
-        // ================================
-
         $(document).ready(function() {
             // Auto-submit quando alterar filtros de select
             $('#produtoId, #tipo').on('change', function() {
@@ -352,12 +381,8 @@
 
             // Destacar linha da movimentação ao passar mouse
             $('tbody tr').hover(
-                function() {
-                    $(this).addClass('table-active');
-                },
-                function() {
-                    $(this).removeClass('table-active');
-                }
+                function() { $(this).addClass('table-active'); },
+                function() { $(this).removeClass('table-active'); }
             );
         });
     </script>
