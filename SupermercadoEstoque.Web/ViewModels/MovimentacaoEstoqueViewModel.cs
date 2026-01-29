@@ -92,5 +92,11 @@ namespace SupermercadoEstoque.Web.ViewModels
         /// Unidade de medida do produto
         /// </summary>
         public string? UnidadeMedida { get; set; }
+
+        /// <summary>
+        /// Direção da correção: "adicionar" ou "remover"
+        /// Usado apenas quando TipoMovimentacao = Correção
+        /// </summary>
+        public string? DirecaoCorrecao { get; set; }
     }
 }

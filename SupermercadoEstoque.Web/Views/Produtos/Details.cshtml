@@ -206,87 +206,94 @@
         </div>
 
         <!-- Card: Histórico de Movimentações (se existir) -->
-        @if (Model?.MovimentacoesEstoque?.Any() == true)
-        {
-            <div class="card border-0 shadow-sm mb-4">
-                <div class="card-header bg-transparent border-0 py-3">
-                    <div class="d-flex justify-content-between align-items-center">
-                        <h5 class="mb-0">
-                            <i class="bi bi-arrow-left-right text-info me-2"></i>Últimas Movimentações
-                        </h5>
-                        <span class="badge bg-info">@Model.MovimentacoesEstoque.Count() movimentações</span>
-                    </div>
-                </div>
-                <div class="card-body p-0">
-                    <div class="table-responsive">
-                        <table class="table table-sm table-hover mb-0">
-                            <thead class="bg-light">
-                                <tr>
-                                    <th class="border-0 px-3 py-2">Data</th>
-                                    <th class="border-0 px-3 py-2">Tipo</th>
-                                    <th class="border-0 px-3 py-2 text-center">Quantidade</th>
-                                    <th class="border-0 px-3 py-2">Motivo</th>
-                                    <th class="border-0 px-3 py-2">Responsável</th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                @foreach (var mov in Model.MovimentacoesEstoque.OrderByDescending(m => m.DataMovimentacao).Take(10))
-                                {
-                                    <tr>
-                                        <td class="px-3 py-2">
-                                            <small>@mov.DataMovimentacao.ToString("dd/MM/yyyy HH:mm")</small>
-                                        </td>
-                                        <td class="px-3 py-2">
-                                            @{
-                                                var tipoText = mov.TipoMovimentacao switch
-                                                {
-                                                    TipoMovimentacao.Entrada => "Entrada",
-                                                    TipoMovimentacao.Saida => "Saída",
-                                                    TipoMovimentacao.Correcao => "Correção",
-                                                    TipoMovimentacao.Perda => "Perda",
-                                                    _ => "Outro"
-                                                };
-                                                var tipoCor = mov.TipoMovimentacao switch
-                                                {
-                                                    TipoMovimentacao.Entrada => "success",
-                                                    TipoMovimentacao.Saida => "danger",
-                                                    TipoMovimentacao.Correcao => "warning",
-                                                    TipoMovimentacao.Perda => "dark",
-                                                    _ => "secondary"
-                                                };
-                                                var tipoIcon = mov.TipoMovimentacao switch
-                                                {
-                                                    TipoMovimentacao.Entrada => "arrow-up",
-                                                    TipoMovimentacao.Saida => "arrow-down",
-                                                    TipoMovimentacao.Correcao => "pencil-square",
-                                                    TipoMovimentacao.Perda => "x-circle",
-                                                    _ => "question-circle"
-                                                };
-                                                var isPositivo = mov.TipoMovimentacao == TipoMovimentacao.Entrada;
-                                            }
-                                            <span class="badge bg-@tipoCor bg-opacity-10 text-@tipoCor">
-                                                <i class="bi bi-@tipoIcon me-1"></i>@tipoText
-                                            </span>
-                                        </td>
-                                        <td class="px-3 py-2 text-center">
-                                            <strong class="text-@tipoCor">
-                                                @(isPositivo ? "+" : "-")@mov.Quantidade.ToString("N0")
-                                            </strong>
-                                        </td>
-                                        <td class="px-3 py-2">
-                                            <small>@(mov.Motivo ?? "N/A")</small>
-                                        </td>
-                                        <td class="px-3 py-2">
-                                            <small>@(mov.UsuarioResponsavel ?? "N/A")</small>
-                                        </td>
-                                    </tr>
-                                }
-                            </tbody>
-                        </table>
-                    </div>
-                </div>
+@if (Model?.MovimentacoesEstoque?.Any() == true)
+{
+    <div class="card border-0 shadow-sm mb-4">
+        <div class="card-header bg-transparent border-0 py-3">
+            <div class="d-flex justify-content-between align-items-center">
+                <h5 class="mb-0">
+                    <i class="bi bi-arrow-left-right text-info me-2"></i>Últimas Movimentações
+                </h5>
+                <span class="badge bg-info">@Model.MovimentacoesEstoque.Count() movimentações</span>
             </div>
-        }
+        </div>
+        <div class="card-body p-0">
+            <div class="table-responsive">
+                <table class="table table-sm table-hover mb-0">
+                    <thead class="bg-light">
+                        <tr>
+                            <th class="border-0 px-3 py-2">Data</th>
+                            <th class="border-0 px-3 py-2">Tipo</th>
+                            <th class="border-0 px-3 py-2 text-center">Quantidade</th>
+                            <th class="border-0 px-3 py-2">Motivo</th>
+                            <th class="border-0 px-3 py-2">Responsável</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var mov in Model.MovimentacoesEstoque.OrderByDescending(m => m.DataMovimentacao).Take(10))
+                        {
+                            var tipoText = mov.TipoMovimentacao switch
+                            {
+                                TipoMovimentacao.Entrada => "Entrada",
+                                TipoMovimentacao.Saida => "Saída",
+                                TipoMovimentacao.Correcao => "Correção",
+                                TipoMovimentacao.Perda => "Perda",
+                                _ => "Outro"
+                            };
+                            
+                            var tipoCor = mov.TipoMovimentacao switch
+                            {
+                                TipoMovimentacao.Entrada => "success",
+                                TipoMovimentacao.Saida => "danger",
+                                TipoMovimentacao.Correcao => "warning",
+                                TipoMovimentacao.Perda => "dark",
+                                _ => "secondary"
+                            };
+                            
+                            var tipoIcon = mov.TipoMovimentacao switch
+                            {
+                                TipoMovimentacao.Entrada => "arrow-up",
+                                TipoMovimentacao.Saida => "arrow-down",
+                                TipoMovimentacao.Correcao => "pencil-square",
+                                TipoMovimentacao.Perda => "x-circle",
+                                _ => "question-circle"
+                            };
+                            
+                            var isPositivo = mov.TipoMovimentacao == TipoMovimentacao.Entrada ||
+                                (mov.TipoMovimentacao == TipoMovimentacao.Correcao && mov.EstoqueAtual > mov.EstoqueAnterior);
+                            
+                            var quantidadeCor = isPositivo ? "success" : "danger";
+                            var quantidadeSinal = isPositivo ? "+" : "-";
+                            
+                            <tr>
+                                <td class="px-3 py-2">
+                                    <small>@mov.DataMovimentacao.ToString("dd/MM/yyyy HH:mm")</small>
+                                </td>
+                                <td class="px-3 py-2">
+                                    <span class="badge bg-@tipoCor bg-opacity-10 text-@tipoCor">
+                                        <i class="bi bi-@tipoIcon me-1"></i>@tipoText
+                                    </span>
+                                </td>
+                                <td class="px-3 py-2 text-center">
+                                    <strong class="text-@quantidadeCor">
+                                        @quantidadeSinal@mov.Quantidade.ToString("N0")
+                                    </strong>
+                                </td>
+                                <td class="px-3 py-2">
+                                    <small>@(mov.Motivo ?? "N/A")</small>
+                                </td>
+                                <td class="px-3 py-2">
+                                    <small>@(mov.UsuarioResponsavel ?? "N/A")</small>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+}
+
     </div>
 
     <!-- ================================ -->

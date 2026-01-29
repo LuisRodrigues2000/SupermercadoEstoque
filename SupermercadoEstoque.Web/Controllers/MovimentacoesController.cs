@@ -213,12 +213,25 @@ namespace SupermercadoEstoque.Web.Controllers
                     break;
 
                 case TipoMovimentacao.Correcao:
-                    novoEstoque = estoqueAnterior + quantidadeInt;
-                    if (novoEstoque < 0)
+                    // Verificar direção da correção
+                    bool isRemover = viewModel.DirecaoCorrecao?.ToLower() == "remover";
+
+                    if (isRemover)
                     {
-                        ModelState.AddModelError("Quantidade", "A correção resultaria em estoque negativo");
-                        await CarregarDadosFormulario(viewModel);
-                        return View(viewModel);
+                        // Correção negativa (remover do estoque)
+                        if (quantidadeInt > estoqueAnterior)
+                        {
+                            ModelState.AddModelError("Quantidade",
+                                $"Quantidade de correção maior que o estoque. Disponível: {estoqueAnterior} {produto.UnidadeMedida}");
+                            await CarregarDadosFormulario(viewModel);
+                            return View(viewModel);
+                        }
+                        novoEstoque = estoqueAnterior - quantidadeInt;
+                    }
+                    else
+                    {
+                        // Correção positiva (adicionar ao estoque)
+                        novoEstoque = estoqueAnterior + quantidadeInt;
                     }
                     break;
 
@@ -385,14 +398,14 @@ namespace SupermercadoEstoque.Web.Controllers
 
             viewModel.Produtos = new SelectList(produtos, "Id", "Display", viewModel.ProdutoId);
 
-            // Lista de tipos de movimentação
+            // Lista de tipos de movimentação - gerada automaticamente do Enum
             var tipos = new List<object>
-            {
-                new { Id = 0, Nome = "📦 Entrada (Compra, Reposição)" },
-                new { Id = 1, Nome = "🛒 Saída (Venda)" },
-                new { Id = 2, Nome = "📝 Correção de Inventário" },
-                new { Id = 4, Nome = "⚠️ Perda (Vencido, Danificado)" }
-            };
+    {
+        new { Id = (int)TipoMovimentacao.Entrada,  Nome = "📦 Entrada (Compra, Reposição)" },
+        new { Id = (int)TipoMovimentacao.Saida,    Nome = "🛒 Saída (Venda)" },
+        new { Id = (int)TipoMovimentacao.Correcao, Nome = "📝 Correção de Inventário" },
+        new { Id = (int)TipoMovimentacao.Perda,    Nome = "⚠️ Perda (Vencido, Danificado)" }
+    };
 
             viewModel.TiposMovimentacao = new SelectList(tipos, "Id", "Nome", viewModel.TipoMovimentacao);
         }

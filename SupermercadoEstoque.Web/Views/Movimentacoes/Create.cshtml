@@ -126,15 +126,17 @@
                             <span asp-validation-for="Quantidade" class="text-danger small"></span>
                         </div>
 
-                        <!-- Preço Unitário (opcional) -->
+                        <!-- Preço Unitário -->
                         <div class="col-md-4">
                             <label asp-for="PrecoUnitario" class="form-label fw-semibold">
                                 Preço Unitário
                             </label>
                             <div class="input-group">
                                 <span class="input-group-text">R$</span>
-                                <input asp-for="PrecoUnitario" type="number" step="0.01" min="0"
-                                       class="form-control" id="precoUnitario" placeholder="0,00" />
+                                <input asp-for="PrecoUnitario" type="text"
+                                       class="form-control form-control-lg" id="precoUnitario"
+                                       value="0,00" readonly
+                                       style="background-color: #f8f9fa; cursor: not-allowed;" />
                             </div>
                             <span asp-validation-for="PrecoUnitario" class="text-danger small"></span>
                         </div>
@@ -143,7 +145,30 @@
                         <div class="col-md-4">
                             <label class="form-label fw-semibold">Valor Total</label>
                             <div class="form-control-plaintext">
-                                <span class="h5 text-success" id="valorTotal">R$ 0,00</span>
+                                <span class="h4 text-success" id="valorTotal">R$ 0,00</span>
+                            </div>
+                        </div>
+
+                        <!-- Direção da Correção (visível apenas para tipo Correção) -->
+                        <div class="col-12" id="containerDirecao" style="display: none;">
+                            <label class="form-label fw-semibold">
+                                Direção da Correção <span class="text-danger">*</span>
+                            </label>
+                            <div class="d-flex gap-3">
+                                <div class="form-check form-check-inline">
+                                    <input class="form-check-input" type="radio" name="DirecaoCorrecao"
+                                           id="direcaoAdicionar" value="adicionar" checked>
+                                    <label class="form-check-label text-success fw-semibold" for="direcaoAdicionar">
+                                        <i class="bi bi-plus-circle me-1"></i>Adicionar ao estoque
+                                    </label>
+                                </div>
+                                <div class="form-check form-check-inline">
+                                    <input class="form-check-input" type="radio" name="DirecaoCorrecao"
+                                           id="direcaoRemover" value="remover">
+                                    <label class="form-check-label text-danger fw-semibold" for="direcaoRemover">
+                                        <i class="bi bi-dash-circle me-1"></i>Remover do estoque
+                                    </label>
+                                </div>
                             </div>
                         </div>
 
@@ -308,6 +333,7 @@
                 cor: 'success',
                 icone: 'bi-arrow-up-circle',
                 efeito: 'aumenta',
+                preco: 'custo',
                 sugestoes: ['Compra de fornecedor', 'Reposição de estoque', 'Devolução de cliente', 'Bonificação', 'Transferência recebida']
             },
             1: { // Saída
@@ -315,6 +341,7 @@
                 cor: 'danger',
                 icone: 'bi-arrow-down-circle',
                 efeito: 'diminui',
+                preco: 'venda',
                 sugestoes: ['Venda balcão', 'Venda atacado', 'Venda promoção', 'Transferência enviada', 'Amostra grátis']
             },
             2: { // Correção
@@ -322,234 +349,324 @@
                 cor: 'warning',
                 icone: 'bi-pencil-square',
                 efeito: 'ajusta',
+                preco: 'custo',
                 sugestoes: ['Correção de inventário', 'Ajuste de contagem', 'Correção de erro', 'Acerto de balanço']
             },
-            4: { // Perda
+            3: { // Perda
                 nome: 'Perda',
                 cor: 'dark',
                 icone: 'bi-trash',
                 efeito: 'diminui',
+                preco: 'custo',
                 sugestoes: ['Produto vencido', 'Produto danificado', 'Furto/Roubo', 'Quebra', 'Avaria no transporte']
             }
         };
 
         let produtoSelecionado = null;
 
+        // ================================
+        // FUNÇÃO AUXILIAR: Obter configuração do tipo (com conversão segura)
+        // ================================
+        function getConfigTipo(tipo) {
+            // Converte para número para garantir que a chave seja encontrada
+            const tipoNumero = parseInt(tipo, 10);
+
+            // Verifica se é um número válido e se existe no objeto de configuração
+            if (isNaN(tipoNumero) || tiposConfig[tipoNumero] === undefined) {
+                return null;
+            }
+
+            return tiposConfig[tipoNumero];
+        }
+
+        // ================================
+        // FUNÇÃO: Carregar dados do produto via AJAX
+        // ================================
+        function carregarDadosProduto(produtoId) {
+            if (!produtoId) {
+                $('#cardProdutoInfo').hide();
+                produtoSelecionado = null;
+                return;
+            }
+
+            $.get('@Url.Action("GetProdutoInfo")/' + produtoId)
+                .done(function(data) {
+                    produtoSelecionado = data;
+
+                    // Preencher informações
+                    $('#produtoNome').text(data.nome);
+                    $('#produtoCodigo').text('#' + data.codigo);
+                    $('#estoqueAtual').text(data.quantidadeEstoque + ' ' + data.unidadeMedida);
+                    $('#estoqueMinimo').text(data.estoqueMinimo + ' ' + data.unidadeMedida);
+                    $('#unidadeMedida').text(data.unidadeMedida);
+
+                    // Status do estoque
+                    if (data.quantidadeEstoque === 0) {
+                        $('#statusEstoque').html('<span class="badge bg-danger">SEM ESTOQUE</span>');
+                    } else if (data.estoqueBaixo) {
+                        $('#statusEstoque').html('<span class="badge bg-warning text-dark">ESTOQUE BAIXO</span>');
+                    } else {
+                        $('#statusEstoque').html('<span class="badge bg-success">NORMAL</span>');
+                    }
+
+                    // Mostrar card do produto
+                    $('#cardProdutoInfo').show();
+
+                    // Preencher preço unitário baseado no tipo selecionado
+                    const tipoSelecionado = $('#tipoMovimentacao').val();
+                    atualizarPrecoUnitario(tipoSelecionado);
+
+                    calcularValorTotal();
+                    calcularPreviewEstoque();
+                })
+                .fail(function(xhr, status, error) {
+                    console.error('Erro ao carregar dados do produto:', error);
+                    alert('Erro ao carregar dados do produto. Por favor, tente novamente.');
+                });
+        }
+
+        // ================================
+        // FUNÇÃO: Atualizar preço unitário baseado no tipo
+        // ================================
+        function atualizarPrecoUnitario(tipo) {
+            // Se não houver produto selecionado, não faz nada
+            if (!produtoSelecionado) {
+                console.log('Preço não atualizado: nenhum produto selecionado');
+                return;
+            }
+
+            // Obtém a configuração do tipo de forma segura
+            const config = getConfigTipo(tipo);
+
+            // Se não houver tipo válido selecionado, zera o preço
+            if (!config) {
+                console.log('Preço não atualizado: tipo inválido ou não selecionado. Tipo recebido:', tipo);
+                $('#precoUnitario').val('0.00');
+                calcularValorTotal();
+                return;
+            }
+
+            // Determina qual preço usar baseado na configuração do tipo
+            let preco = 0;
+            if (config.preco === 'venda') {
+                preco = produtoSelecionado.precoVenda || 0;
+            } else {
+                // 'custo' ou qualquer outro valor usa preço de custo
+                preco = produtoSelecionado.precoCusto || 0;
+            }
+
+            // Atualiza o campo de preço unitário
+            $('#precoUnitario').val(preco.toFixed(2));
+
+            console.log('Preço atualizado:', {
+                tipo: tipo,
+                tipoNome: config.nome,
+                precoTipo: config.preco,
+                precoValor: preco
+            });
+
+            calcularValorTotal();
+        }
+
+        // ================================
+        // FUNÇÃO: Atualizar indicador visual do tipo
+        // ================================
+        function atualizarIndicadorTipo(tipo) {
+            const config = getConfigTipo(tipo);
+
+            if (!config) {
+                $('#indicadorTipo').hide();
+                return;
+            }
+
+            $('#alertaTipo')
+                .removeClass()
+                .addClass('alert alert-' + config.cor + ' mb-0 py-2');
+            $('#iconeTipo')
+                .removeClass()
+                .addClass('bi ' + config.icone + ' me-2');
+
+            let textoEfeito = '';
+            if (config.efeito === 'aumenta') {
+                textoEfeito = '<span class="text-success">+</span> Aumenta estoque';
+            } else if (config.efeito === 'diminui') {
+                textoEfeito = '<span class="text-danger">-</span> Diminui estoque';
+            } else {
+                textoEfeito = '<span class="text-warning">±</span> Ajusta estoque';
+            }
+
+            $('#textoTipo').html('<strong>' + config.nome + '</strong> - ' + textoEfeito);
+            $('#indicadorTipo').show();
+        }
+
+        // ================================
+        // FUNÇÃO: Mostrar/Ocultar campo de direção para Correção
+        // ================================
+        function atualizarCamposDirecao(tipo) {
+            const tipoNumero = parseInt(tipo, 10);
+            if (tipoNumero === 2) { // Correção
+                $('#containerDirecao').show();
+            } else {
+                $('#containerDirecao').hide();
+            }
+        }
+
+        // ================================
+        // FUNÇÃO: Atualizar sugestões de motivo
+        // ================================
+        function atualizarSugestoesMotivo(tipo) {
+            const $container = $('#sugestoesMotivo');
+            $container.empty();
+
+            const config = getConfigTipo(tipo);
+            if (!config) return;
+
+            const sugestoes = config.sugestoes;
+            let html = '<div class="d-flex flex-wrap gap-1">';
+            sugestoes.forEach(function(sugestao) {
+                html += '<button type="button" class="btn btn-sm btn-outline-secondary sugestao-motivo">' + sugestao + '</button>';
+            });
+            html += '</div>';
+            $container.html(html);
+
+            // Evento de clique nas sugestões
+            $('.sugestao-motivo').on('click', function() {
+                $('#motivo').val($(this).text());
+            });
+        }
+
+        // ================================
+        // FUNÇÃO: Calcular valor total
+        // ================================
+        function calcularValorTotal() {
+            const quantidade = parseFloat($('#quantidade').val()) || 0;
+            const precoStr = $('#precoUnitario').val() || '0';
+            // Trata tanto formato com ponto quanto com vírgula
+            const preco = parseFloat(precoStr.replace(',', '.')) || 0;
+            const total = quantidade * preco;
+
+            $('#valorTotal').text('R$ ' + total.toFixed(2).replace('.', ','));
+        }
+
+        // ================================
+        // FUNÇÃO: Calcular preview do novo estoque
+        // ================================
+        function calcularPreviewEstoque() {
+            if (!produtoSelecionado) {
+                $('#previewEstoque').hide();
+                return;
+            }
+
+            const tipo = parseInt($('#tipoMovimentacao').val(), 10);
+            const quantidade = parseInt($('#quantidade').val()) || 0;
+            const estoqueAtual = produtoSelecionado.quantidadeEstoque;
+            let novoEstoque = estoqueAtual;
+
+            if (isNaN(tipo) || quantidade <= 0) {
+                $('#previewEstoque').hide();
+                return;
+            }
+
+            // Calcular novo estoque baseado no tipo
+            switch (tipo) {
+                case 0: // Entrada
+                    novoEstoque = estoqueAtual + quantidade;
+                    break;
+                case 1: // Saída
+                    novoEstoque = estoqueAtual - quantidade;
+                    break;
+                case 2: { // Correção - depende da direção selecionada
+                    const direcao = $('input[name="DirecaoCorrecao"]:checked').val() || 'adicionar';
+                    if (direcao === 'adicionar') {
+                        novoEstoque = estoqueAtual + quantidade;
+                    } else {
+                        novoEstoque = estoqueAtual - quantidade;
+                    }
+                    break;
+                }
+                case 3: // Perda
+                    novoEstoque = estoqueAtual - quantidade;
+                    break;
+                default:
+                    novoEstoque = estoqueAtual;
+                    break;
+            }
+
+            // Exibir preview
+            const unidade = produtoSelecionado.unidadeMedida;
+            $('#novoEstoque').text(novoEstoque + ' ' + unidade);
+
+            // Cor baseada no resultado
+            const $novoEstoque = $('#novoEstoque');
+            $novoEstoque.removeClass('text-success text-danger text-warning');
+
+            if (novoEstoque < 0) {
+                $novoEstoque.addClass('text-danger');
+                $('#novoEstoque').text(novoEstoque + ' ' + unidade + ' ⚠ NEGATIVO!');
+            } else if (novoEstoque <= produtoSelecionado.estoqueMinimo) {
+                $novoEstoque.addClass('text-warning');
+            } else {
+                $novoEstoque.addClass('text-success');
+            }
+
+            // Progress bar
+            const maxEstoque = Math.max(estoqueAtual, novoEstoque, produtoSelecionado.estoqueMinimo * 2) || 100;
+            const percentual = Math.max(0, (novoEstoque / maxEstoque) * 100);
+            $('#progressEstoque')
+                .css('width', percentual + '%')
+                .removeClass('bg-success bg-warning bg-danger')
+                .addClass(novoEstoque < 0 ? 'bg-danger' : novoEstoque <= produtoSelecionado.estoqueMinimo ? 'bg-warning' : 'bg-success');
+
+            $('#previewEstoque').show();
+        }
+
+        // ================================
+        // DOCUMENT READY - Bindagem de Eventos
+        // ================================
         $(document).ready(function() {
-            // ================================
-            // EVENTO: Mudança de Tipo de Movimentação
-            // ================================
+            // Evento: Mudança de Tipo de Movimentação
             $('#tipoMovimentacao').on('change', function() {
                 const tipo = $(this).val();
+                console.log('Tipo de movimentação alterado para:', tipo);
+
                 atualizarIndicadorTipo(tipo);
                 atualizarSugestoesMotivo(tipo);
+                atualizarCamposDirecao(tipo);
+                atualizarPrecoUnitario(tipo);
                 calcularPreviewEstoque();
             });
 
-            // ================================
-            // EVENTO: Mudança de Produto
-            // ================================
+            // Evento: Mudança de Produto
             $('#produtoSelect').on('change', function() {
                 const produtoId = $(this).val();
-                if (produtoId) {
-                    carregarDadosProduto(produtoId);
-                } else {
-                    $('#cardProdutoInfo').hide();
-                    produtoSelecionado = null;
-                }
+                console.log('Produto alterado para:', produtoId);
+                carregarDadosProduto(produtoId);
             });
 
-            // ================================
-            // EVENTO: Mudança de Quantidade ou Preço
-            // ================================
+            // Evento: Mudança de Quantidade ou Preço
             $('#quantidade, #precoUnitario').on('input', function() {
                 calcularValorTotal();
                 calcularPreviewEstoque();
             });
 
-            // ================================
-            // FUNÇÃO: Carregar dados do produto via AJAX
-            // ================================
-            function carregarDadosProduto(produtoId) {
-                $.get('@Url.Action("GetProdutoInfo")/' + produtoId)
-                    .done(function(data) {
-                        produtoSelecionado = data;
-
-                        // Preencher informações
-                        $('#produtoNome').text(data.nome);
-                        $('#produtoCodigo').text('#' + data.codigo);
-                        $('#estoqueAtual').text(data.quantidadeEstoque + ' ' + data.unidadeMedida);
-                        $('#estoqueMinimo').text(data.estoqueMinimo + ' ' + data.unidadeMedida);
-                        $('#unidadeMedida').text(data.unidadeMedida);
-
-                        // Status do estoque
-                        if (data.quantidadeEstoque === 0) {
-                            $('#statusEstoque').html('<span class="badge bg-danger">SEM ESTOQUE</span>');
-                        } else if (data.estoqueBaixo) {
-                            $('#statusEstoque').html('<span class="badge bg-warning text-dark">ESTOQUE BAIXO</span>');
-                        } else {
-                            $('#statusEstoque').html('<span class="badge bg-success">NORMAL</span>');
-                        }
-
-                        // Preencher preço unitário com preço de custo/venda
-                        const tipo = $('#tipoMovimentacao').val();
-                        if (tipo == 0) { // Entrada
-                            $('#precoUnitario').val(data.precoCusto);
-                        } else if (tipo == 1) { // Saída
-                            $('#precoUnitario').val(data.precoVenda);
-                        }
-
-                        $('#cardProdutoInfo').show();
-                        calcularValorTotal();
-                        calcularPreviewEstoque();
-                    })
-                    .fail(function() {
-                        alert('Erro ao carregar dados do produto');
-                    });
-            }
-
-            // ================================
-            // FUNÇÃO: Atualizar indicador visual do tipo
-            // ================================
-            function atualizarIndicadorTipo(tipo) {
-                if (!tipo || !tiposConfig[tipo]) {
-                    $('#indicadorTipo').hide();
-                    return;
-                }
-
-                const config = tiposConfig[tipo];
-                $('#alertaTipo')
-                    .removeClass()
-                    .addClass('alert alert-' + config.cor + ' mb-0 py-2');
-                $('#iconeTipo')
-                    .removeClass()
-                    .addClass('bi ' + config.icone + ' me-2');
-
-                let textoEfeito = '';
-                if (config.efeito === 'aumenta') {
-                    textoEfeito = '<span class="text-success">+</span> Aumenta estoque';
-                } else if (config.efeito === 'diminui') {
-                    textoEfeito = '<span class="text-danger">-</span> Diminui estoque';
-                } else {
-                    textoEfeito = '<span class="text-warning">±</span> Ajusta estoque';
-                }
-
-                $('#textoTipo').html('<strong>' + config.nome + '</strong> - ' + textoEfeito);
-                $('#indicadorTipo').show();
-
-                // Atualizar preço quando mudar tipo
-                if (produtoSelecionado) {
-                    if (tipo == 0) {
-                        $('#precoUnitario').val(produtoSelecionado.precoCusto);
-                    } else if (tipo == 1) {
-                        $('#precoUnitario').val(produtoSelecionado.precoVenda);
-                    }
-                    calcularValorTotal();
-                }
-            }
-
-            // ================================
-            // FUNÇÃO: Atualizar sugestões de motivo
-            // ================================
-            function atualizarSugestoesMotivo(tipo) {
-                const $container = $('#sugestoesMotivo');
-                $container.empty();
-
-                if (!tipo || !tiposConfig[tipo]) return;
-
-                const sugestoes = tiposConfig[tipo].sugestoes;
-                let html = '<div class="d-flex flex-wrap gap-1">';
-                sugestoes.forEach(function(sugestao) {
-                    html += '<button type="button" class="btn btn-sm btn-outline-secondary sugestao-motivo">' + sugestao + '</button>';
-                });
-                html += '</div>';
-                $container.html(html);
-
-                // Evento de clique nas sugestões
-                $('.sugestao-motivo').on('click', function() {
-                    $('#motivo').val($(this).text());
-                });
-            }
-
-            // ================================
-            // FUNÇÃO: Calcular valor total
-            // ================================
-            function calcularValorTotal() {
-                const quantidade = parseFloat($('#quantidade').val()) || 0;
-                const preco = parseFloat($('#precoUnitario').val()) || 0;
-                const total = quantidade * preco;
-
-                $('#valorTotal').text('R$ ' + total.toFixed(2).replace('.', ','));
-            }
-
-            // ================================
-            // FUNÇÃO: Calcular preview do novo estoque
-            // ================================
-            function calcularPreviewEstoque() {
-                if (!produtoSelecionado) {
-                    $('#previewEstoque').hide();
-                    return;
-                }
-
-                const tipo = parseInt($('#tipoMovimentacao').val());
-                const quantidade = parseInt($('#quantidade').val()) || 0;
-                const estoqueAtual = produtoSelecionado.quantidadeEstoque;
-                let novoEstoque = estoqueAtual;
-
-                if (isNaN(tipo) || quantidade <= 0) {
-                    $('#previewEstoque').hide();
-                    return;
-                }
-
-                // Calcular novo estoque baseado no tipo
-                switch (tipo) {
-                    case 0: // Entrada
-                        novoEstoque = estoqueAtual + quantidade;
-                        break;
-                    case 1: // Saída
-                    case 4: // Perda
-                        novoEstoque = estoqueAtual - quantidade;
-                        break;
-                    case 2: // Correção (quantidade positiva = aumenta)
-                        novoEstoque = estoqueAtual + quantidade;
-                        break;
-                }
-
-                // Exibir preview
-                const unidade = produtoSelecionado.unidadeMedida;
-                $('#novoEstoque').text(novoEstoque + ' ' + unidade);
-
-                // Cor baseada no resultado
-                const $novoEstoque = $('#novoEstoque');
-                $novoEstoque.removeClass('text-success text-danger text-warning');
-
-                if (novoEstoque < 0) {
-                    $novoEstoque.addClass('text-danger');
-                    $('#novoEstoque').text(novoEstoque + ' ' + unidade + ' ⚠️ NEGATIVO!');
-                } else if (novoEstoque <= produtoSelecionado.estoqueMinimo) {
-                    $novoEstoque.addClass('text-warning');
-                } else {
-                    $novoEstoque.addClass('text-success');
-                }
-
-                // Progress bar
-                const maxEstoque = Math.max(estoqueAtual, novoEstoque, produtoSelecionado.estoqueMinimo * 2) || 100;
-                const percentual = Math.max(0, (novoEstoque / maxEstoque) * 100);
-                $('#progressEstoque')
-                    .css('width', percentual + '%')
-                    .removeClass('bg-success bg-warning bg-danger')
-                    .addClass(novoEstoque < 0 ? 'bg-danger' : novoEstoque <= produtoSelecionado.estoqueMinimo ? 'bg-warning' : 'bg-success');
-
-                $('#previewEstoque').show();
-            }
+            // Evento: Mudança de Direção da Correção
+            $('input[name="DirecaoCorrecao"]').on('change', function() {
+                calcularPreviewEstoque();
+            });
 
             // Inicializar se já houver valores
-            if ($('#tipoMovimentacao').val()) {
-                atualizarIndicadorTipo($('#tipoMovimentacao').val());
-                atualizarSugestoesMotivo($('#tipoMovimentacao').val());
+            const tipoInicial = $('#tipoMovimentacao').val();
+            if (tipoInicial) {
+                console.log('Inicializando com tipo:', tipoInicial);
+                atualizarIndicadorTipo(tipoInicial);
+                atualizarSugestoesMotivo(tipoInicial);
+                atualizarCamposDirecao(tipoInicial);
             }
-            if ($('#produtoSelect').val()) {
-                carregarDadosProduto($('#produtoSelect').val());
+
+            const produtoInicial = $('#produtoSelect').val();
+            if (produtoInicial) {
+                console.log('Inicializando com produto:', produtoInicial);
+                carregarDadosProduto(produtoInicial);
             }
         });
     </script>

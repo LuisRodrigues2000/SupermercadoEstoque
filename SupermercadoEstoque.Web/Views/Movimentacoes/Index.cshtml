@@ -296,7 +296,29 @@
                                         <td class="px-3 py-3 text-center">
                                             @{
                                                 var quantidadeFormatada = movimentacao.Quantidade.ToString("N0");
-                                                var isPositivo = movimentacao.TipoMovimentacao == TipoMovimentacao.Entrada;
+
+                                                // Determinar se foi positivo ou negativo baseado na diferença de estoque
+                                                bool isPositivo;
+
+                                                if (movimentacao.TipoMovimentacao == TipoMovimentacao.Entrada)
+                                                {
+                                                    isPositivo = true;
+                                                }
+                                                else if (movimentacao.TipoMovimentacao == TipoMovimentacao.Saida ||
+                                                movimentacao.TipoMovimentacao == TipoMovimentacao.Perda)
+                                                {
+                                                    isPositivo = false;
+                                                }
+                                                else if (movimentacao.TipoMovimentacao == TipoMovimentacao.Correcao)
+                                                {
+                                                    // Para correção, verificar se o estoque aumentou ou diminuiu
+                                                    isPositivo = movimentacao.EstoqueAtual > movimentacao.EstoqueAnterior;
+                                                }
+                                                else
+                                                {
+                                                    isPositivo = false;
+                                                }
+
                                                 var sinalQuantidade = isPositivo ? "+" : "-";
                                                 var corQuantidade = isPositivo ? "text-success" : "text-danger";
                                             }
@@ -305,6 +327,7 @@
                                             </div>
                                             <small class="text-muted">@movimentacao.Produto?.UnidadeMedida</small>
                                         </td>
+
 
                                         <!-- Motivo -->
                                         <td class="px-3 py-3">
