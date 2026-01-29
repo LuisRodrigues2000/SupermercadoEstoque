@@ -55,11 +55,11 @@
                         <label for="categoria" class="form-label small text-muted">CATEGORIA</label>
                         <select class="form-select" id="categoria" name="categoria">
                             <option value="">Todas as categorias</option>
-                            <option value="Alimenticio">Alimentício</option>
-                            <option value="Higiene">Higiene</option>
-                            <option value="Limpeza">Limpeza</option>
-                            <option value="Bebidas">Bebidas</option>
-                            <option value="Padaria">Padaria</option>
+                            <option value="Alimenticio" selected="@(ViewBag.CurrentCategoria == "Alimenticio")">Alimentício</option>
+                            <option value="Higiene" selected="@(ViewBag.CurrentCategoria == "Higiene")">Higiene</option>
+                            <option value="Limpeza" selected="@(ViewBag.CurrentCategoria == "Limpeza")">Limpeza</option>
+                            <option value="Bebidas" selected="@(ViewBag.CurrentCategoria == "Bebidas")">Bebidas</option>
+                            <option value="Padaria" selected="@(ViewBag.CurrentCategoria == "Padaria")">Padaria</option>
                         </select>
                     </div>
 
@@ -68,9 +68,9 @@
                         <label for="status" class="form-label small text-muted">STATUS ESTOQUE</label>
                         <select class="form-select" id="status" name="status">
                             <option value="">Todos os status</option>
-                            <option value="normal">Estoque Normal</option>
-                            <option value="baixo">Estoque Baixo</option>
-                            <option value="zerado">Sem Estoque</option>
+                            <option value="normal" selected="@(ViewBag.CurrentStatus == "normal")">Estoque Normal</option>
+                            <option value="baixo" selected="@(ViewBag.CurrentStatus == "baixo")">Estoque Baixo</option>
+                            <option value="zerado" selected="@(ViewBag.CurrentStatus == "zerado")">Sem Estoque</option>
                         </select>
                     </div>
 

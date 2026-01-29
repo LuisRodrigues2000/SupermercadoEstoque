@@ -27,22 +27,66 @@ namespace SupermercadoEstoque.Web.Controllers
         // GET: Produtos - Listagem Principal
         // ================================
         /// <summary>
-        /// Action responsável por exibir a lista de produtos ativos
-        /// Aplica filtros e ordenação para melhor experiência do usuário
+        /// Action responsável por exibir a lista de produtos
+        /// Aplica filtros de pesquisa, categoria e status de estoque
         /// </summary>
-        /// <returns>View com lista de produtos</returns>
-        public async Task<IActionResult> Index()
+        /// <param name="search">Termo de pesquisa (nome ou código)</param>
+        /// <param name="categoria">Filtro por categoria</param>
+        /// <param name="status">Filtro por status do estoque (normal, baixo, zerado)</param>
+        /// <returns>View com lista de produtos filtrados</returns>
+        public async Task<IActionResult> Index(string? search, string? categoria, string? status)
         {
-            // Query LINQ para buscar produtos ativos ordenados por nome
-            // Usa async/await para não bloquear a thread principal
-            var produtos = await _context.Produtos
-                .Where(p => p.Ativo)                    // Filtro: apenas produtos ativos
-                .OrderBy(p => p.Nome)                   // Ordenação: alfabética por nome
-                .ToListAsync();                         // Execução assíncrona da query
+            // Query base: apenas produtos ativos
+            var query = _context.Produtos
+                .Where(p => p.Ativo)
+                .AsQueryable();
 
-            // Retorna a View passando a lista de produtos como model
+            // ================================
+            // APLICAR FILTROS
+            // ================================
+
+            // Filtro por pesquisa (nome ou código)
+            if (!string.IsNullOrWhiteSpace(search))
+            {
+                search = search.Trim().ToLower();
+                query = query.Where(p =>
+                    p.Nome.ToLower().Contains(search) ||
+                    p.Codigo.ToLower().Contains(search));
+            }
+
+            // Filtro por categoria
+            if (!string.IsNullOrWhiteSpace(categoria))
+            {
+                query = query.Where(p => p.Categoria == categoria);
+            }
+
+            // Filtro por status do estoque
+            if (!string.IsNullOrWhiteSpace(status))
+            {
+                query = status.ToLower() switch
+                {
+                    "normal" => query.Where(p => p.QuantidadeEstoque > p.EstoqueMinimo),
+                    "baixo" => query.Where(p => p.QuantidadeEstoque > 0 && p.QuantidadeEstoque <= p.EstoqueMinimo),
+                    "zerado" => query.Where(p => p.QuantidadeEstoque <= 0),
+                    _ => query
+                };
+            }
+
+            // Ordenar por nome
+            var produtos = await query
+                .OrderBy(p => p.Nome)
+                .ToListAsync();
+
+            // ================================
+            // PASSAR VALORES PARA A VIEW
+            // ================================
+            ViewBag.CurrentFilter = search;
+            ViewBag.CurrentCategoria = categoria;
+            ViewBag.CurrentStatus = status;
+
             return View(produtos);
         }
+
 
         // ================================
         // GET: Produtos/Details/5 - Visualização Detalhada
