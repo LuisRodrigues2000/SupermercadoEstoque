@@ -207,18 +207,20 @@
                         </div>
                         <div class="card-body">
                             <!-- Quantidade inicial -->
+                            <!-- Quantidade inicial -->
                             <div class="mb-3">
                                 <label asp-for="QuantidadeEstoque" class="form-label fw-semibold">
                                     Quantidade Inicial
                                 </label>
                                 <div class="input-group">
                                     <input asp-for="QuantidadeEstoque" type="number" min="0"
-                                           class="form-control" value="0" />
+                                           class="form-control" />
                                     <span class="input-group-text bg-light" id="unidadeAtual">UN</span>
                                 </div>
                                 <span asp-validation-for="QuantidadeEstoque" class="text-danger small"></span>
                                 <div class="form-text">Quantidade atual em estoque</div>
                             </div>
+
 
                             <!-- Estoque mínimo -->
                             <div class="mb-3">
@@ -400,6 +402,58 @@
 
                 return true;
             });
+
+                    // ================================
+        // Validação de código duplicado em tempo real (AJAX)
+        // ================================
+        let timeoutCodigo = null;
+
+        $('#Codigo').on('input blur', function() {
+            const codigo = $(this).val().trim();
+            const $input = $(this);
+            const $feedback = $('#codigo-feedback');
+            const $icone = $('#codigoIcone');
+
+            // Limpar estados anteriores
+            $input.removeClass('is-valid is-invalid');
+            $icone.addClass('d-none');
+
+            if (!codigo) {
+                $feedback.html('');
+                return;
+            }
+
+            // Mostrar loading
+            $feedback.html('<small class="text-muted"><i class="bi bi-hourglass-split me-1"></i>Verificando disponibilidade...</small>');
+
+            // Cancelar requisição anterior (debounce)
+            if (timeoutCodigo) clearTimeout(timeoutCodigo);
+
+            // Aguardar 400ms antes de fazer a requisição
+            timeoutCodigo = setTimeout(function() {
+                $.get('@Url.Action("VerificarCodigoDisponivel", "Produtos")', {
+                    codigo: codigo,
+                    produtoId: 0
+                })
+                .done(function(response) {
+                    $icone.removeClass('d-none');
+
+                    if (response.disponivel) {
+                        $input.addClass('is-valid');
+                        $icone.html('<i class="bi bi-check-circle text-success"></i>');
+                        $feedback.html('<small class="text-success"><i class="bi bi-check-circle me-1"></i>Código disponível</small>');
+                    } else {
+                        $input.addClass('is-invalid');
+                        $icone.html('<i class="bi bi-x-circle text-danger"></i>');
+                        $feedback.html('<small class="text-danger"><i class="bi bi-x-circle me-1"></i>' + response.mensagem + '</small>');
+                    }
+                })
+                .fail(function() {
+                    $feedback.html('<small class="text-warning"><i class="bi bi-exclamation-triangle me-1"></i>Erro ao verificar</small>');
+                });
+            }, 400);
+        });
+
 
             // Inicializar cálculos
             calcularMargem();

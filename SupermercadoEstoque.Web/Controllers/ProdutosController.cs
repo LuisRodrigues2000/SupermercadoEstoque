@@ -153,10 +153,21 @@ namespace SupermercadoEstoque.Web.Controllers
         /// </summary>
         /// <param name="produto">Objeto produto preenchido pelo formulário</param>
         /// <returns>Redirect para Index se sucesso, ou View com erros</returns>
-        [HttpPost]                                      // Aceita apenas requisições POST
-        [ValidateAntiForgeryToken]                      // Proteção contra ataques CSRF
+        [HttpPost]
+        [ValidateAntiForgeryToken]
         public async Task<IActionResult> Create([Bind("Codigo,Nome,Descricao,Categoria,PrecoVenda,PrecoCusto,QuantidadeEstoque,EstoqueMinimo,UnidadeMedida")] Produto produto)
         {
+            // ================================
+            // VALIDAR CÓDIGO DUPLICADO
+            // ================================
+            var codigoExistente = await _context.Produtos
+                .AnyAsync(p => p.Codigo == produto.Codigo);
+
+            if (codigoExistente)
+            {
+                ModelState.AddModelError("Codigo", "Este código de barras já está cadastrado para outro produto.");
+            }
+
             // Verificar se dados enviados passaram nas validações
             if (ModelState.IsValid)
             {
@@ -169,6 +180,9 @@ namespace SupermercadoEstoque.Web.Controllers
                 _context.Add(produto);
                 await _context.SaveChangesAsync();
 
+                // Mensagem de sucesso (só executa se realmente salvou)
+                TempData["Sucesso"] = $"Produto '{produto.Nome}' cadastrado com sucesso!";
+
                 // Sucesso: redirecionar para a listagem
                 return RedirectToAction(nameof(Index));
             }
@@ -176,6 +190,42 @@ namespace SupermercadoEstoque.Web.Controllers
             // Se houver erros de validação, retorna o formulário com os erros
             return View(produto);
         }
+
+
+        // ================================
+        // GET: Produtos/VerificarCodigoDisponivel - AJAX
+        // ================================
+        /// <summary>
+        /// Verifica se o código de barras já existe (validação em tempo real)
+        /// </summary>
+        /// <param name="codigo">Código a verificar</param>
+        /// <param name="produtoId">ID do produto atual (para edição)</param>
+        /// <returns>JSON indicando se está disponível</returns>
+        [HttpGet]
+        public async Task<IActionResult> VerificarCodigoDisponivel(string codigo, int? produtoId)
+        {
+            if (string.IsNullOrWhiteSpace(codigo))
+            {
+                return Json(new { disponivel = true });
+            }
+
+            var query = _context.Produtos.Where(p => p.Codigo == codigo);
+
+            // Se for edição, excluir o próprio produto da verificação
+            if (produtoId.HasValue && produtoId > 0)
+            {
+                query = query.Where(p => p.Id != produtoId);
+            }
+
+            var existe = await query.AnyAsync();
+
+            return Json(new
+            {
+                disponivel = !existe,
+                mensagem = existe ? "Este código de barras já está cadastrado." : null
+            });
+        }
+
 
         // ================================
         // GET: Produtos/Edit/5 - Formulário de Edição
@@ -224,6 +274,17 @@ namespace SupermercadoEstoque.Web.Controllers
                 return NotFound();
             }
 
+            // ================================
+            // VALIDAR CÓDIGO DUPLICADO (excluindo o próprio produto)
+            // ================================
+            var codigoExistente = await _context.Produtos
+                .AnyAsync(p => p.Codigo == produto.Codigo && p.Id != produto.Id);
+
+            if (codigoExistente)
+            {
+                ModelState.AddModelError("Codigo", "Este código de barras já está cadastrado para outro produto.");
+            }
+
             // Verificar se dados passaram nas validações
             if (ModelState.IsValid)
             {
@@ -241,13 +302,18 @@ namespace SupermercadoEstoque.Web.Controllers
                     // Tratamento para updates concorrentes (dois usuários editando simultaneamente)
                     if (!ProdutoExists(produto.Id))
                     {
-                        return NotFound(); // Produto foi deletado por outro usuário
+                        return NotFound();
                     }
                     else
                     {
-                        throw; // Re-lançar exceção para tratamento em nível superior
+                        throw;
                     }
                 }
+
+                //Mensagem de produtos atualizado com sucesso
+                TempData["Sucesso"] = $"Produto '{produto.Nome}' atualizado com sucesso!";
+                return RedirectToAction(nameof(Index));
+
 
                 // Sucesso: retornar para listagem
                 return RedirectToAction(nameof(Index));
