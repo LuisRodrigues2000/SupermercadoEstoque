@@ -134,6 +134,14 @@ namespace SupermercadoEstoque.Infrastructure.Models
         public decimal ValorTotalEstoque => QuantidadeEstoque * PrecoCusto;
 
         /// <summary>
+        /// Indica se o produto é de produção própria do estabelecimento
+        /// (ex: padaria, confeitaria, rotisseria)
+        /// </summary>
+        [Display(Name = "Produção Própria")]
+        public bool ProducaoPropria { get; set; } = false;
+
+
+        /// <summary>
         /// Retorna uma representação string do produto
         /// </summary>
         public override string ToString()

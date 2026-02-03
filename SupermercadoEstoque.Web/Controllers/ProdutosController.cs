@@ -155,7 +155,7 @@ namespace SupermercadoEstoque.Web.Controllers
         /// <returns>Redirect para Index se sucesso, ou View com erros</returns>
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public async Task<IActionResult> Create([Bind("Codigo,Nome,Descricao,Categoria,PrecoVenda,PrecoCusto,QuantidadeEstoque,EstoqueMinimo,UnidadeMedida")] Produto produto)
+        public async Task<IActionResult> Create([Bind("Codigo,Nome,Descricao,Categoria,PrecoVenda,PrecoCusto,QuantidadeEstoque,EstoqueMinimo,UnidadeMedida,ProducaoPropria")] Produto produto)
         {
             // ================================
             // VALIDAR CÓDIGO DUPLICADO
@@ -381,6 +381,66 @@ namespace SupermercadoEstoque.Web.Controllers
             // Retornar para listagem
             return RedirectToAction(nameof(Index));
         }
+
+        // ================================
+        // GET: Produtos/GerarCodigoInterno - AJAX
+        // ================================
+        /// <summary>
+        /// Gera um código interno único para produtos de produção própria
+        /// Formato: 2XXXXX (prefixo 2 + 5 dígitos sequenciais)
+        /// </summary>
+        /// <returns>JSON com o próximo código disponível</returns>
+        [HttpGet]
+        public async Task<IActionResult> GerarCodigoInterno()
+        {
+            // Prefixo padrão para produtos internos (padrão de mercado)
+            const string prefixo = "2";
+
+            // Buscar todos os códigos internos existentes (começam com "2" e têm 6 dígitos)
+            var codigosInternos = await _context.Produtos
+                .Where(p => p.Codigo.StartsWith(prefixo) && p.Codigo.Length == 6)
+                .Select(p => p.Codigo)
+                .ToListAsync();
+
+            // Extrair os números sequenciais e encontrar o maior
+            int maiorSequencial = 0;
+
+            foreach (var codigo in codigosInternos)
+            {
+                // Tenta extrair a parte numérica após o prefixo
+                if (int.TryParse(codigo.Substring(1), out int sequencial))
+                {
+                    if (sequencial > maiorSequencial)
+                    {
+                        maiorSequencial = sequencial;
+                    }
+                }
+            }
+
+            // Próximo código disponível
+            int proximoSequencial = maiorSequencial + 1;
+
+            // Validar limite (máximo 99999 produtos internos com 5 dígitos)
+            if (proximoSequencial > 99999)
+            {
+                return Json(new
+                {
+                    sucesso = false,
+                    mensagem = "Limite de códigos internos atingido (99.999 produtos)."
+                });
+            }
+
+            // Formatar código: 2 + 5 dígitos com zeros à esquerda
+            string novoCodigo = $"{prefixo}{proximoSequencial:D5}";
+
+            return Json(new
+            {
+                sucesso = true,
+                codigo = novoCodigo,
+                mensagem = $"Código interno gerado: {novoCodigo}"
+            });
+        }
+
 
         // ================================
         // Método Auxiliar - Verificação de Existência

@@ -84,15 +84,36 @@
                                     </label>
                                     <div class="input-group">
                                         <span class="input-group-text bg-light">
-                                            <i class="bi bi-hash"></i>
+                                            <i class="bi bi-upc-scan"></i>
                                         </span>
                                         <input asp-for="Codigo" class="form-control"
                                                placeholder="78901234567890"
                                                required />
+                                        <span class="input-group-text bg-light d-none" id="codigoIcone">
+                                            <i class="bi bi-check-circle text-success"></i>
+                                        </span>
                                     </div>
                                     <span asp-validation-for="Codigo" class="text-danger small"></span>
+                                    <div id="codigo-feedback"></div>
                                     <div class="form-text">Código de barras ou SKU</div>
+
+                                    <!-- Checkbox e botão para produção própria -->
+                                    <div class="mt-2 p-2 bg-light rounded border">
+                                        <div class="form-check mb-2">
+                                            <input asp-for="ProducaoPropria" class="form-check-input" type="checkbox" id="ProducaoPropria" />
+                                            <label class="form-check-label small" for="ProducaoPropria">
+                                                <i class="bi bi-house-gear me-1"></i>Produto de Produção Própria
+                                            </label>
+                                        </div>
+                                        <button type="button" class="btn btn-outline-primary btn-sm w-100 d-none" id="btnGerarCodigo">
+                                            <i class="bi bi-magic me-1"></i>Gerar Código Interno
+                                        </button>
+                                        <small class="text-muted d-none" id="dicaProducaoPropria">
+                                            <i class="bi bi-info-circle me-1"></i>Marque para produtos fabricados no estabelecimento (padaria, confeitaria, etc.)
+                                        </small>
+                                    </div>
                                 </div>
+
 
                                 <!-- Descrição -->
                                 <div class="col-12">
@@ -453,6 +474,69 @@
                 });
             }, 400);
         });
+
+                // ================================
+        // Produção Própria - Toggle do botão de gerar código
+        // ================================
+        $('#ProducaoPropria').on('change', function() {
+            const isProducaoPropria = $(this).is(':checked');
+
+            if (isProducaoPropria) {
+                $('#btnGerarCodigo').removeClass('d-none');
+                $('#dicaProducaoPropria').removeClass('d-none');
+                $('#Codigo').attr('placeholder', 'Clique em "Gerar Código Interno"');
+            } else {
+                $('#btnGerarCodigo').addClass('d-none');
+                $('#dicaProducaoPropria').addClass('d-none');
+                $('#Codigo').attr('placeholder', '78901234567890');
+            }
+        });
+
+        // ================================
+        // Gerar Código Interno (AJAX)
+        // ================================
+        $('#btnGerarCodigo').on('click', function() {
+            const $btn = $(this);
+            const $codigo = $('#Codigo');
+            const $feedback = $('#codigo-feedback');
+            const $icone = $('#codigoIcone');
+
+            // Mostrar loading
+            $btn.prop('disabled', true).html('<span class="spinner-border spinner-border-sm me-1"></span>Gerando...');
+
+            $.get('@Url.Action("GerarCodigoInterno", "Produtos")')
+                .done(function(response) {
+                    if (response.sucesso) {
+                        // Preencher o campo com o código gerado
+                        $codigo.val(response.codigo);
+
+                        // Mostrar feedback de sucesso
+                        $codigo.addClass('is-valid').removeClass('is-invalid');
+                        $icone.removeClass('d-none').html('<i class="bi bi-check-circle text-success"></i>');
+                        $feedback.html('<small class="text-success"><i class="bi bi-check-circle me-1"></i>' + response.mensagem + '</small>');
+
+                        // Destacar visualmente o campo
+                        $codigo.addClass('bg-success-subtle');
+                        setTimeout(function() {
+                            $codigo.removeClass('bg-success-subtle');
+                        }, 2000);
+                    } else {
+                        // Mostrar erro
+                        $feedback.html('<small class="text-danger"><i class="bi bi-x-circle me-1"></i>' + response.mensagem + '</small>');
+                    }
+                })
+                .fail(function() {
+                    $feedback.html('<small class="text-danger"><i class="bi bi-x-circle me-1"></i>Erro ao gerar código. Tente novamente.</small>');
+                })
+                .always(function() {
+                    // Restaurar botão
+                    $btn.prop('disabled', false).html('<i class="bi bi-magic me-1"></i>Gerar Código Interno');
+                });
+        });
+
+        // Inicializar estado do checkbox (caso volte com erro de validação)
+        $('#ProducaoPropria').trigger('change');
+
 
 
             // Inicializar cálculos

@@ -214,11 +214,18 @@
 
                                                 <!-- Nome e código -->
                                                 <div class="flex-grow-1 min-width-0">
-                                                    <div class="fw-semibold text-truncate" title="@produto.Nome">
+                                                    <div class="fw-semibold text-truncate">
                                                         @produto.Nome
+                                                        @if (produto.ProducaoPropria)
+                                                        {
+                                                            <span class="badge bg-primary ms-1" title="Produto de produção própria">
+                                                                <i class="bi bi-house-gear me-1"></i>Interno
+                                                            </span>
+                                                        }
                                                     </div>
                                                     <div class="small text-muted">
-                                                        <i class="bi bi-hash me-1"></i>@produto.Codigo
+                                                        <i class="bi bi-upc-scan me-1"></i>@produto.Codigo
+                                                        
                                                     </div>
                                                     @if (!string.IsNullOrEmpty(produto.Descricao))
                                                     {
@@ -227,6 +234,7 @@
                                                         </div>
                                                     }
                                                 </div>
+
                                             </div>
                                         </td>
 
