@@ -136,7 +136,7 @@ namespace SupermercadoEstoque.Web.Controllers
                 DataCadastro = DateTime.Now,            // Data atual
                 DataUltimaAtualizacao = DateTime.Now,   // Data atual
                 Ativo = true,                           // Produto ativo por padrão
-                QuantidadeEstoque = 0,                  // Estoque inicial zero
+                //QuantidadeEstoque = 0,                // Estoque inicial zero
                 EstoqueMinimo = 0                       // Estoque mínimo inicial
             };
 
@@ -151,12 +151,41 @@ namespace SupermercadoEstoque.Web.Controllers
         /// Action que processa o formulário de criação de produto
         /// Aplica validações e salva no banco de dados
         /// </summary>
-        /// <param name="produto">Objeto produto preenchido pelo formulário</param>
         /// <returns>Redirect para Index se sucesso, ou View com erros</returns>
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public async Task<IActionResult> Create([Bind("Codigo,Nome,Descricao,Categoria,PrecoVenda,PrecoCusto,QuantidadeEstoque,EstoqueMinimo,UnidadeMedida,ProducaoPropria")] Produto produto)
+        public async Task<IActionResult> Create(
+            string Codigo,
+            string Nome,
+            string? Descricao,
+            string Categoria,
+            string PrecoVenda,
+            string PrecoCusto,
+            int QuantidadeEstoque,
+            int EstoqueMinimo,
+            string UnidadeMedida,
+            bool ProducaoPropria)
         {
+            // ================================
+            // CRIAR OBJETO PRODUTO
+            // ================================
+            var produto = new Produto
+            {
+                Codigo = Codigo,
+                Nome = Nome,
+                Descricao = Descricao,
+                Categoria = Categoria,
+                PrecoVenda = ConverterMoedaBrasileira(PrecoVenda),
+                PrecoCusto = ConverterMoedaBrasileira(PrecoCusto),
+                QuantidadeEstoque = QuantidadeEstoque,
+                EstoqueMinimo = EstoqueMinimo,
+                UnidadeMedida = UnidadeMedida,
+                ProducaoPropria = ProducaoPropria,
+                DataCadastro = DateTime.Now,
+                DataUltimaAtualizacao = DateTime.Now,
+                Ativo = true
+            };
+
             // ================================
             // VALIDAR CÓDIGO DUPLICADO
             // ================================
@@ -168,19 +197,35 @@ namespace SupermercadoEstoque.Web.Controllers
                 ModelState.AddModelError("Codigo", "Este código de barras já está cadastrado para outro produto.");
             }
 
+            // ================================
+            // VALIDAÇÕES MANUAIS
+            // ================================
+            if (string.IsNullOrWhiteSpace(Nome))
+                ModelState.AddModelError("Nome", "O nome é obrigatório.");
+
+            if (string.IsNullOrWhiteSpace(Codigo))
+                ModelState.AddModelError("Codigo", "O código é obrigatório.");
+
+            if (string.IsNullOrWhiteSpace(Categoria))
+                ModelState.AddModelError("Categoria", "A categoria é obrigatória.");
+
+            if (string.IsNullOrWhiteSpace(UnidadeMedida))
+                ModelState.AddModelError("UnidadeMedida", "A unidade de medida é obrigatória.");
+
+            if (produto.PrecoVenda <= 0)
+                ModelState.AddModelError("PrecoVenda", "O preço de venda deve ser maior que zero.");
+
+            if (produto.PrecoCusto < 0)
+                ModelState.AddModelError("PrecoCusto", "O preço de custo não pode ser negativo.");
+
             // Verificar se dados enviados passaram nas validações
             if (ModelState.IsValid)
             {
-                // Configurar campos automáticos (não editáveis pelo usuário)
-                produto.DataCadastro = DateTime.Now;
-                produto.DataUltimaAtualizacao = DateTime.Now;
-                produto.Ativo = true;
-
                 // Adicionar produto ao contexto e salvar no banco
                 _context.Add(produto);
                 await _context.SaveChangesAsync();
 
-                // Mensagem de sucesso (só executa se realmente salvou)
+                // Mensagem de sucesso
                 TempData["Sucesso"] = $"Produto '{produto.Nome}' cadastrado com sucesso!";
 
                 // Sucesso: redirecionar para a listagem
@@ -190,6 +235,32 @@ namespace SupermercadoEstoque.Web.Controllers
             // Se houver erros de validação, retorna o formulário com os erros
             return View(produto);
         }
+
+        // ================================
+        // MÉTODO AUXILIAR: Converter Moeda Brasileira
+        // ================================
+        /// <summary>
+        /// Converte string no formato brasileiro (1.234,56) para decimal
+        /// </summary>
+        /// <param name="valor">Valor no formato brasileiro</param>
+        /// <returns>Valor decimal</returns>
+        private decimal ConverterMoedaBrasileira(string valor)
+        {
+            if (string.IsNullOrWhiteSpace(valor))
+                return 0;
+
+            // Remove pontos de milhar e troca vírgula por ponto
+            valor = valor.Replace(".", "").Replace(",", ".");
+
+            if (decimal.TryParse(valor, System.Globalization.NumberStyles.Any,
+                System.Globalization.CultureInfo.InvariantCulture, out decimal resultado))
+            {
+                return resultado;
+            }
+
+            return 0;
+        }
+
 
 
         // ================================

@@ -181,8 +181,9 @@
                                     </label>
                                     <div class="input-group">
                                         <span class="input-group-text bg-light">R$</span>
-                                        <input asp-for="PrecoCusto" type="number" step="0.01" min="0"
-                                               class="form-control" placeholder="0,00" required />
+                                        <input asp-for="PrecoCusto" type="text" inputmode="numeric"
+                                               class="form-control" placeholder="0,00" required
+                                               data-val="false" />
                                     </div>
                                     <span asp-validation-for="PrecoCusto" class="text-danger small"></span>
                                     <div class="form-text">Valor pago ao fornecedor</div>
@@ -195,12 +196,14 @@
                                     </label>
                                     <div class="input-group">
                                         <span class="input-group-text bg-light">R$</span>
-                                        <input asp-for="PrecoVenda" type="number" step="0.01" min="0"
-                                               class="form-control" placeholder="0,00" required />
+                                        <input asp-for="PrecoVenda" type="text" inputmode="numeric"
+                                               class="form-control" placeholder="0,00" required
+                                               data-val="false" />
                                     </div>
                                     <span asp-validation-for="PrecoVenda" class="text-danger small"></span>
                                     <div class="form-text">Preço de venda ao cliente</div>
                                 </div>
+
 
                                 <!-- Indicador de margem (calculado via JavaScript) -->
                                 <div class="col-12">
@@ -228,20 +231,18 @@
                         </div>
                         <div class="card-body">
                             <!-- Quantidade inicial -->
-                            <!-- Quantidade inicial -->
                             <div class="mb-3">
                                 <label asp-for="QuantidadeEstoque" class="form-label fw-semibold">
                                     Quantidade Inicial
                                 </label>
                                 <div class="input-group">
                                     <input asp-for="QuantidadeEstoque" type="number" min="0"
-                                           class="form-control" />
+                                           class="form-control" placeholder="0" value="" />
                                     <span class="input-group-text bg-light" id="unidadeAtual">UN</span>
                                 </div>
                                 <span asp-validation-for="QuantidadeEstoque" class="text-danger small"></span>
                                 <div class="form-text">Quantidade atual em estoque</div>
                             </div>
-
 
                             <!-- Estoque mínimo -->
                             <div class="mb-3">
@@ -324,37 +325,77 @@
 <!-- SCRIPTS ESPECÍFICOS DA PÁGINA -->
 <!-- ================================ -->
 @section Scripts {
-    <!-- Validação client-side -->
     @{
         await Html.RenderPartialAsync("_ValidationScriptsPartial");
     }
 
     <script>
-        // ================================
-        // JAVASCRIPT: Funcionalidades interativas do formulário
-        // ================================
-
         $(document).ready(function() {
 
             // ================================
-            // Atualizar unidade de medida nos campos
+            // FUNÇÃO AUXILIAR: Converter moeda BR para número
+            // DEVE FICAR NO INÍCIO!
             // ================================
-            $('#UnidadeMedida').on('change', function() {
-                const unidade = $(this).val();
-                $('#unidadeAtual, #unidadeMinima').text(unidade || 'UN');
-                atualizarStatusEstoque();
+            function parseMoedaBR(valor) {
+                if (!valor || valor === '') return 0;
+                // Remove pontos de milhar e troca vírgula por ponto
+                return parseFloat(valor.toString().replace(/\./g, '').replace(',', '.')) || 0;
+            }
+
+            // ================================
+            // MÁSCARA MONETÁRIA PARA CAMPOS DE PREÇO
+            // ================================
+            const campoCusto = document.getElementById('PrecoCusto');
+            const campoVenda = document.getElementById('PrecoVenda');
+            const camposMonetarios = [campoCusto, campoVenda].filter(c => c !== null);
+
+            camposMonetarios.forEach(function(campo) {
+                campo.setAttribute('type', 'text');
+                campo.setAttribute('inputmode', 'numeric');
+
+                if (campo.value === '0' || campo.value === '0,00' || campo.value === '0.00') {
+                    campo.value = '';
+                }
+
+                campo.addEventListener('input', function(e) {
+                    let valor = e.target.value;
+                    valor = valor.replace(/\D/g, '');
+
+                    if (valor === '') {
+                        e.target.value = '';
+                        calcularMargem(); // Recalcula ao limpar
+                        return;
+                    }
+
+                    let valorNumerico = parseInt(valor) / 100;
+                    e.target.value = valorNumerico.toLocaleString('pt-BR', {
+                        minimumFractionDigits: 2,
+                        maximumFractionDigits: 2
+                    });
+
+                    calcularMargem(); // Recalcula após formatar
+                });
+
+                campo.addEventListener('focus', function(e) {
+                    setTimeout(() => e.target.select(), 50);
+                });
+
+                campo.addEventListener('blur', function(e) {
+                    if (e.target.value === '') {
+                        e.target.value = '0,00';
+                    }
+                    calcularMargem();
+                });
             });
 
             // ================================
             // Calcular margem de lucro em tempo real
             // ================================
-            $('#PrecoCusto, #PrecoVenda').on('input', function() {
-                calcularMargem();
-            });
-
             function calcularMargem() {
-                const custo = parseFloat($('#PrecoCusto').val()) || 0;
-                const venda = parseFloat($('#PrecoVenda').val()) || 0;
+                const custo = parseMoedaBR($('#PrecoCusto').val());
+                const venda = parseMoedaBR($('#PrecoVenda').val());
+
+                console.log('Custo:', custo, 'Venda:', venda); // Debug
 
                 if (custo > 0 && venda > 0) {
                     const margem = venda - custo;
@@ -363,15 +404,14 @@
                     $('#valorMargem').text('R$ ' + margem.toFixed(2).replace('.', ','));
                     $('#percentualMargem').text(percentual + '%');
 
-                    // Colorir baseado na margem
                     const $alert = $('#margemInfo');
                     $alert.removeClass('alert-info alert-success alert-warning alert-danger');
 
-                    if (percentual >= 30) {
+                    if (parseFloat(percentual) >= 30) {
                         $alert.addClass('alert-success');
-                    } else if (percentual >= 15) {
+                    } else if (parseFloat(percentual) >= 15) {
                         $alert.addClass('alert-info');
-                    } else if (percentual >= 5) {
+                    } else if (parseFloat(percentual) >= 0) {
                         $alert.addClass('alert-warning');
                     } else {
                         $alert.addClass('alert-danger');
@@ -384,7 +424,16 @@
             }
 
             // ================================
-            // Atualizar status do estoque baseado nas quantidades
+            // Atualizar unidade de medida nos campos
+            // ================================
+            $('#UnidadeMedida').on('change', function() {
+                const unidade = $(this).val();
+                $('#unidadeAtual, #unidadeMinima').text(unidade || 'UN');
+                atualizarStatusEstoque();
+            });
+
+            // ================================
+            // Atualizar status do estoque
             // ================================
             $('#QuantidadeEstoque, #EstoqueMinimo').on('input', function() {
                 atualizarStatusEstoque();
@@ -407,139 +456,119 @@
             }
 
             // ================================
-            // Validação customizada de preços
+            // Validação customizada de preços no submit
             // ================================
             $('form').on('submit', function(e) {
-                const custo = parseFloat($('#PrecoCusto').val()) || 0;
-                const venda = parseFloat($('#PrecoVenda').val()) || 0;
+                const custo = parseMoedaBR($('#PrecoCusto').val());
+                const venda = parseMoedaBR($('#PrecoVenda').val());
 
-                // Verificar se preço de venda é menor que custo
                 if (venda < custo && custo > 0) {
                     e.preventDefault();
                     alert('⚠️ Atenção: O preço de venda está menor que o custo. Verifique os valores.');
                     $('#PrecoVenda').focus();
                     return false;
                 }
-
                 return true;
             });
 
-                    // ================================
-        // Validação de código duplicado em tempo real (AJAX)
-        // ================================
-        let timeoutCodigo = null;
+            // ================================
+            // Validação de código duplicado (AJAX)
+            // ================================
+            let timeoutCodigo = null;
 
-        $('#Codigo').on('input blur', function() {
-            const codigo = $(this).val().trim();
-            const $input = $(this);
-            const $feedback = $('#codigo-feedback');
-            const $icone = $('#codigoIcone');
+            $('#Codigo').on('input blur', function() {
+                const codigo = $(this).val().trim();
+                const $input = $(this);
+                const $feedback = $('#codigo-feedback');
+                const $icone = $('#codigoIcone');
 
-            // Limpar estados anteriores
-            $input.removeClass('is-valid is-invalid');
-            $icone.addClass('d-none');
+                $input.removeClass('is-valid is-invalid');
+                $icone.addClass('d-none');
 
-            if (!codigo) {
-                $feedback.html('');
-                return;
-            }
+                if (!codigo) {
+                    $feedback.html('');
+                    return;
+                }
 
-            // Mostrar loading
-            $feedback.html('<small class="text-muted"><i class="bi bi-hourglass-split me-1"></i>Verificando disponibilidade...</small>');
+                $feedback.html('<small class="text-muted"><i class="bi bi-hourglass-split me-1"></i>Verificando...</small>');
 
-            // Cancelar requisição anterior (debounce)
-            if (timeoutCodigo) clearTimeout(timeoutCodigo);
+                if (timeoutCodigo) clearTimeout(timeoutCodigo);
 
-            // Aguardar 400ms antes de fazer a requisição
-            timeoutCodigo = setTimeout(function() {
-                $.get('@Url.Action("VerificarCodigoDisponivel", "Produtos")', {
-                    codigo: codigo,
-                    produtoId: 0
-                })
-                .done(function(response) {
-                    $icone.removeClass('d-none');
+                timeoutCodigo = setTimeout(function() {
+                    $.get('@Url.Action("VerificarCodigoDisponivel", "Produtos")', {
+                        codigo: codigo,
+                        produtoId: 0
+                    })
+                    .done(function(response) {
+                        $icone.removeClass('d-none');
+                        if (response.disponivel) {
+                            $input.addClass('is-valid');
+                            $icone.html('<i class="bi bi-check-circle text-success"></i>');
+                            $feedback.html('<small class="text-success"><i class="bi bi-check-circle me-1"></i>Código disponível</small>');
+                        } else {
+                            $input.addClass('is-invalid');
+                            $icone.html('<i class="bi bi-x-circle text-danger"></i>');
+                            $feedback.html('<small class="text-danger"><i class="bi bi-x-circle me-1"></i>' + response.mensagem + '</small>');
+                        }
+                    })
+                    .fail(function() {
+                        $feedback.html('<small class="text-warning"><i class="bi bi-exclamation-triangle me-1"></i>Erro ao verificar</small>');
+                    });
+                }, 400);
+            });
 
-                    if (response.disponivel) {
-                        $input.addClass('is-valid');
-                        $icone.html('<i class="bi bi-check-circle text-success"></i>');
-                        $feedback.html('<small class="text-success"><i class="bi bi-check-circle me-1"></i>Código disponível</small>');
-                    } else {
-                        $input.addClass('is-invalid');
-                        $icone.html('<i class="bi bi-x-circle text-danger"></i>');
-                        $feedback.html('<small class="text-danger"><i class="bi bi-x-circle me-1"></i>' + response.mensagem + '</small>');
-                    }
-                })
-                .fail(function() {
-                    $feedback.html('<small class="text-warning"><i class="bi bi-exclamation-triangle me-1"></i>Erro ao verificar</small>');
-                });
-            }, 400);
-        });
+            // ================================
+            // Produção Própria - Toggle
+            // ================================
+            $('#ProducaoPropria').on('change', function() {
+                const isProducaoPropria = $(this).is(':checked');
+                if (isProducaoPropria) {
+                    $('#btnGerarCodigo').removeClass('d-none');
+                    $('#dicaProducaoPropria').removeClass('d-none');
+                    $('#Codigo').attr('placeholder', 'Clique em "Gerar Código Interno"');
+                } else {
+                    $('#btnGerarCodigo').addClass('d-none');
+                    $('#dicaProducaoPropria').addClass('d-none');
+                    $('#Codigo').attr('placeholder', '78901234567890');
+                }
+            });
 
-                // ================================
-        // Produção Própria - Toggle do botão de gerar código
-        // ================================
-        $('#ProducaoPropria').on('change', function() {
-            const isProducaoPropria = $(this).is(':checked');
+            // ================================
+            // Gerar Código Interno (AJAX)
+            // ================================
+            $('#btnGerarCodigo').on('click', function() {
+                const $btn = $(this);
+                const $codigo = $('#Codigo');
+                const $feedback = $('#codigo-feedback');
+                const $icone = $('#codigoIcone');
 
-            if (isProducaoPropria) {
-                $('#btnGerarCodigo').removeClass('d-none');
-                $('#dicaProducaoPropria').removeClass('d-none');
-                $('#Codigo').attr('placeholder', 'Clique em "Gerar Código Interno"');
-            } else {
-                $('#btnGerarCodigo').addClass('d-none');
-                $('#dicaProducaoPropria').addClass('d-none');
-                $('#Codigo').attr('placeholder', '78901234567890');
-            }
-        });
+                $btn.prop('disabled', true).html('<span class="spinner-border spinner-border-sm me-1"></span>Gerando...');
 
-        // ================================
-        // Gerar Código Interno (AJAX)
-        // ================================
-        $('#btnGerarCodigo').on('click', function() {
-            const $btn = $(this);
-            const $codigo = $('#Codigo');
-            const $feedback = $('#codigo-feedback');
-            const $icone = $('#codigoIcone');
+                $.get('@Url.Action("GerarCodigoInterno", "Produtos")')
+                    .done(function(response) {
+                        if (response.sucesso) {
+                            $codigo.val(response.codigo);
+                            $codigo.addClass('is-valid').removeClass('is-invalid');
+                            $icone.removeClass('d-none').html('<i class="bi bi-check-circle text-success"></i>');
+                            $feedback.html('<small class="text-success"><i class="bi bi-check-circle me-1"></i>' + response.mensagem + '</small>');
+                            $codigo.addClass('bg-success-subtle');
+                            setTimeout(function() {
+                                $codigo.removeClass('bg-success-subtle');
+                            }, 2000);
+                        } else {
+                            $feedback.html('<small class="text-danger"><i class="bi bi-x-circle me-1"></i>' + response.mensagem + '</small>');
+                        }
+                    })
+                    .fail(function() {
+                        $feedback.html('<small class="text-danger"><i class="bi bi-x-circle me-1"></i>Erro ao gerar código.</small>');
+                    })
+                    .always(function() {
+                        $btn.prop('disabled', false).html('<i class="bi bi-magic me-1"></i>Gerar Código Interno');
+                    });
+            });
 
-            // Mostrar loading
-            $btn.prop('disabled', true).html('<span class="spinner-border spinner-border-sm me-1"></span>Gerando...');
-
-            $.get('@Url.Action("GerarCodigoInterno", "Produtos")')
-                .done(function(response) {
-                    if (response.sucesso) {
-                        // Preencher o campo com o código gerado
-                        $codigo.val(response.codigo);
-
-                        // Mostrar feedback de sucesso
-                        $codigo.addClass('is-valid').removeClass('is-invalid');
-                        $icone.removeClass('d-none').html('<i class="bi bi-check-circle text-success"></i>');
-                        $feedback.html('<small class="text-success"><i class="bi bi-check-circle me-1"></i>' + response.mensagem + '</small>');
-
-                        // Destacar visualmente o campo
-                        $codigo.addClass('bg-success-subtle');
-                        setTimeout(function() {
-                            $codigo.removeClass('bg-success-subtle');
-                        }, 2000);
-                    } else {
-                        // Mostrar erro
-                        $feedback.html('<small class="text-danger"><i class="bi bi-x-circle me-1"></i>' + response.mensagem + '</small>');
-                    }
-                })
-                .fail(function() {
-                    $feedback.html('<small class="text-danger"><i class="bi bi-x-circle me-1"></i>Erro ao gerar código. Tente novamente.</small>');
-                })
-                .always(function() {
-                    // Restaurar botão
-                    $btn.prop('disabled', false).html('<i class="bi bi-magic me-1"></i>Gerar Código Interno');
-                });
-        });
-
-        // Inicializar estado do checkbox (caso volte com erro de validação)
-        $('#ProducaoPropria').trigger('change');
-
-
-
-            // Inicializar cálculos
+            // Inicializar
+            $('#ProducaoPropria').trigger('change');
             calcularMargem();
             atualizarStatusEstoque();
         });
