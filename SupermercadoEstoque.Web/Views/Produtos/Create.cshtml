@@ -114,7 +114,6 @@
                                     </div>
                                 </div>
 
-
                                 <!-- Descrição -->
                                 <div class="col-12">
                                     <label asp-for="Descricao" class="form-label fw-semibold">Descrição</label>
@@ -182,8 +181,7 @@
                                     <div class="input-group">
                                         <span class="input-group-text bg-light">R$</span>
                                         <input asp-for="PrecoCusto" type="text" inputmode="numeric"
-                                               class="form-control" placeholder="0,00" required
-                                               data-val="false" />
+                                               class="form-control" placeholder="0,00" />
                                     </div>
                                     <span asp-validation-for="PrecoCusto" class="text-danger small"></span>
                                     <div class="form-text">Valor pago ao fornecedor</div>
@@ -197,13 +195,11 @@
                                     <div class="input-group">
                                         <span class="input-group-text bg-light">R$</span>
                                         <input asp-for="PrecoVenda" type="text" inputmode="numeric"
-                                               class="form-control" placeholder="0,00" required
-                                               data-val="false" />
+                                               class="form-control" placeholder="0,00" />
                                     </div>
                                     <span asp-validation-for="PrecoVenda" class="text-danger small"></span>
                                     <div class="form-text">Preço de venda ao cliente</div>
                                 </div>
-
 
                                 <!-- Indicador de margem (calculado via JavaScript) -->
                                 <div class="col-12">
@@ -216,8 +212,7 @@
                             </div>
                         </div>
                     </div>
-                </div>
-
+                </div> <!-- ← FECHAMENTO DO col-lg-8 QUE ESTAVA FALTANDO -->
                 <!-- ================================ -->
                 <!-- COLUNA LATERAL: Controle de estoque -->
                 <!-- ================================ -->
@@ -333,13 +328,74 @@
         $(document).ready(function() {
 
             // ================================
-            // FUNÇÃO AUXILIAR: Converter moeda BR para número
-            // DEVE FICAR NO INÍCIO!
+            // CORREÇÃO: Mensagens de validação em Português
+            // ================================
+            $.extend($.validator.messages, {
+                required: "Este campo é obrigatório.",
+                remote: "Por favor, corrija este campo.",
+                email: "Por favor, insira um e-mail válido.",
+                url: "Por favor, insira uma URL válida.",
+                date: "Por favor, insira uma data válida.",
+                dateISO: "Por favor, insira uma data válida (ISO).",
+                number: "Por favor, insira um número válido.",
+                digits: "Por favor, insira apenas dígitos.",
+                creditcard: "Por favor, insira um número de cartão válido.",
+                equalTo: "Por favor, insira o mesmo valor novamente.",
+                accept: "Por favor, insira um valor com uma extensão válida.",
+                maxlength: $.validator.format("Por favor, insira no máximo {0} caracteres."),
+                minlength: $.validator.format("Por favor, insira pelo menos {0} caracteres."),
+                rangelength: $.validator.format("Por favor, insira um valor entre {0} e {1} caracteres."),
+                range: $.validator.format("Por favor, insira um valor entre {0} e {1}."),
+                max: $.validator.format("Por favor, insira um valor menor ou igual a {0}."),
+                min: $.validator.format("Por favor, insira um valor maior ou igual a {0}.")
+            });
+
+            // ================================
+            // CORREÇÃO: Parser de número para formato BR (1.234,56)
+            // ================================
+            $.validator.methods.number = function(value, element) {
+                if (this.optional(element)) {
+                    return true;
+                }
+                var valorLimpo = value.replace(/\./g, '').replace(',', '.');
+                return !isNaN(parseFloat(valorLimpo)) && isFinite(valorLimpo);
+            };
+
+            $.validator.methods.range = function(value, element, param) {
+                if (this.optional(element)) {
+                    return true;
+                }
+                var valorLimpo = value.replace(/\./g, '').replace(',', '.');
+                var val = parseFloat(valorLimpo);
+                return val >= param[0] && val <= param[1];
+            };
+
+            $.validator.methods.min = function(value, element, param) {
+                if (this.optional(element)) {
+                    return true;
+                }
+                var valorLimpo = value.replace(/\./g, '').replace(',', '.');
+                return parseFloat(valorLimpo) >= param;
+            };
+
+            // ================================
+            // FUNÇÕES AUXILIARES
             // ================================
             function parseMoedaBR(valor) {
                 if (!valor || valor === '') return 0;
-                // Remove pontos de milhar e troca vírgula por ponto
                 return parseFloat(valor.toString().replace(/\./g, '').replace(',', '.')) || 0;
+            }
+
+            function formatarMoedaBR(valor) {
+                return valor.toLocaleString('pt-BR', {
+                    minimumFractionDigits: 2,
+                    maximumFractionDigits: 2
+                });
+            }
+
+            function converterParaDecimal(valor) {
+                if (!valor) return '0';
+                return valor.replace(/\./g, '').replace(',', '.');
             }
 
             // ================================
@@ -363,7 +419,7 @@
 
                     if (valor === '') {
                         e.target.value = '';
-                        calcularMargem(); // Recalcula ao limpar
+                        calcularMargem();
                         return;
                     }
 
@@ -373,7 +429,8 @@
                         maximumFractionDigits: 2
                     });
 
-                    calcularMargem(); // Recalcula após formatar
+                    $(e.target).valid();
+                    calcularMargem();
                 });
 
                 campo.addEventListener('focus', function(e) {
@@ -394,8 +451,6 @@
             function calcularMargem() {
                 const custo = parseMoedaBR($('#PrecoCusto').val());
                 const venda = parseMoedaBR($('#PrecoVenda').val());
-
-                console.log('Custo:', custo, 'Venda:', venda); // Debug
 
                 if (custo > 0 && venda > 0) {
                     const margem = venda - custo;
@@ -456,18 +511,31 @@
             }
 
             // ================================
-            // Validação customizada de preços no submit
+            // SUBMIT DO FORMULÁRIO
             // ================================
             $('form').on('submit', function(e) {
-                const custo = parseMoedaBR($('#PrecoCusto').val());
-                const venda = parseMoedaBR($('#PrecoVenda').val());
+                const $campoCusto = $('#PrecoCusto');
+                const $campoVenda = $('#PrecoVenda');
+
+                const custoFormatado = $campoCusto.val();
+                const vendaFormatado = $campoVenda.val();
+
+                const custoDecimal = converterParaDecimal(custoFormatado);
+                const vendaDecimal = converterParaDecimal(vendaFormatado);
+
+                const custo = parseFloat(custoDecimal) || 0;
+                const venda = parseFloat(vendaDecimal) || 0;
 
                 if (venda < custo && custo > 0) {
                     e.preventDefault();
                     alert('⚠️ Atenção: O preço de venda está menor que o custo. Verifique os valores.');
-                    $('#PrecoVenda').focus();
+                    $campoVenda.focus();
                     return false;
                 }
+
+                $campoCusto.val(custoDecimal);
+                $campoVenda.val(vendaDecimal);
+
                 return true;
             });
 
@@ -567,7 +635,9 @@
                     });
             });
 
-            // Inicializar
+            // ================================
+            // INICIALIZAÇÃO
+            // ================================
             $('#ProducaoPropria').trigger('change');
             calcularMargem();
             atualizarStatusEstoque();
