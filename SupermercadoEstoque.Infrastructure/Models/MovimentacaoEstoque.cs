@@ -102,5 +102,17 @@ namespace SupermercadoEstoque.Infrastructure.Models
         {
             return $"{TipoMovimentacaoTexto}: {Quantidade} {Produto?.UnidadeMedida} - {Produto?.Nome}";
         }
+
+        /// <summary>
+        /// ID do usuário que realizou a movimentação
+        /// </summary>
+        public int? UsuarioId { get; set; }
+
+        /// <summary>
+        /// Usuário que realizou a movimentação
+        /// </summary>
+        [ForeignKey("UsuarioId")]
+        public virtual Usuario? Usuario { get; set; }
+
     }
 }

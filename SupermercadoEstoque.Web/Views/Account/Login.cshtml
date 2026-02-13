@@ -1,0 +1,570 @@
+﻿@model SupermercadoEstoque.Web.ViewModels.LoginViewModel
+@{
+    ViewData["Title"] = "Login";
+    Layout = null; // Remove o layout padrão
+}
+
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@ViewData["Title"] - Supermercado Estoque</title>
+
+    <!-- Bootstrap CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet" />
+    <!-- Bootstrap Icons -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css" rel="stylesheet" />
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+
+    <style>
+        * {
+            font-family: 'Inter', sans-serif;
+        }
+
+        html, body {
+            height: 100%;
+            margin: 0;
+            padding: 0;
+            overflow: hidden;
+        }
+
+        .login-container {
+            height: 100vh;
+            display: flex;
+        }
+
+        /* ================================
+           BANNER LATERAL ESQUERDO
+           ================================ */
+        .banner-section {
+            flex: 0 0 65%;
+            background: linear-gradient(135deg, #1a365d 0%, #2563eb 50%, #3b82f6 100%);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            padding: 3rem;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .banner-section::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: url("data:image/svg+xml,%3Csvg width='60' height='60' viewBox='0 0 60 60' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' fill-rule='evenodd'%3E%3Cg fill='%23ffffff' fill-opacity='0.05'%3E%3Cpath d='M36 34v-4h-2v4h-4v2h4v4h2v-4h4v-2h-4zm0-30V0h-2v4h-4v2h4v4h2V6h4V4h-4zM6 34v-4H4v4H0v2h4v4h2v-4h4v-2H6zM6 4V0H4v4H0v2h4v4h2V6h4V4H6z'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E");
+            opacity: 0.5;
+        }
+
+        .banner-content {
+            position: relative;
+            z-index: 1;
+            text-align: center;
+            color: white;
+            max-width: 500px;
+        }
+
+        .banner-icon {
+            font-size: 5rem;
+            margin-bottom: 2rem;
+            opacity: 0.9;
+        }
+
+        .banner-title {
+            font-size: 2.5rem;
+            font-weight: 700;
+            margin-bottom: 1rem;
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.2);
+        }
+
+        .banner-subtitle {
+            font-size: 1.2rem;
+            font-weight: 300;
+            opacity: 0.9;
+            line-height: 1.6;
+        }
+
+        .banner-features {
+            margin-top: 3rem;
+            text-align: left;
+        }
+
+        .banner-feature {
+            display: flex;
+            align-items: center;
+            margin-bottom: 1rem;
+            font-size: 1rem;
+            opacity: 0.9;
+        }
+
+        .banner-feature i {
+            font-size: 1.5rem;
+            margin-right: 1rem;
+            opacity: 0.8;
+        }
+
+        /* ================================
+           SEÇÃO DE LOGIN (DIREITA)
+           ================================ */
+        .login-section {
+            flex: 0 0 35%;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            padding: 3rem;
+            background-color: #f8fafc;
+        }
+
+        .login-box {
+            width: 100%;
+            max-width: 380px;
+        }
+
+        .logo-container {
+            text-align: center;
+            margin-bottom: 2.5rem;
+        }
+
+        .logo-image {
+            max-width: 180px;
+            height: auto;
+            margin-bottom: 1rem;
+        }
+
+        .logo-placeholder {
+            width: 120px;
+            height: 120px;
+            background: linear-gradient(135deg, #2563eb 0%, #3b82f6 100%);
+            border-radius: 20px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 0 auto 1rem;
+            box-shadow: 0 10px 30px rgba(37, 99, 235, 0.3);
+        }
+
+        .logo-placeholder i {
+            font-size: 3.5rem;
+            color: white;
+        }
+
+        .system-name {
+            font-size: 1.5rem;
+            font-weight: 700;
+            color: #1e293b;
+            margin: 0;
+        }
+
+        .system-subtitle {
+            font-size: 0.875rem;
+            color: #64748b;
+            margin-top: 0.25rem;
+        }
+
+        .login-title {
+            font-size: 1.5rem;
+            font-weight: 600;
+            color: #1e293b;
+            margin-bottom: 0.5rem;
+            text-align: center;
+        }
+
+        .login-subtitle {
+            font-size: 0.9rem;
+            color: #64748b;
+            margin-bottom: 2rem;
+            text-align: center;
+        }
+
+        /* ================================
+           FORMULÁRIO
+           ================================ */
+        .form-floating {
+            margin-bottom: 1rem;
+        }
+
+        .form-floating > .form-control {
+            border-radius: 10px;
+            border: 2px solid #e2e8f0;
+            padding: 1rem 0.75rem;
+            height: calc(3.5rem + 2px);
+            transition: all 0.2s ease;
+        }
+
+        .form-floating > .form-control:focus {
+            border-color: #2563eb;
+            box-shadow: 0 0 0 4px rgba(37, 99, 235, 0.1);
+        }
+
+        .form-floating > label {
+            padding: 1rem 0.75rem;
+            color: #64748b;
+        }
+
+        .input-group-text {
+            background-color: transparent;
+            border: 2px solid #e2e8f0;
+            border-right: none;
+            border-radius: 10px 0 0 10px;
+            color: #64748b;
+        }
+
+        .input-group .form-control {
+            border-left: none;
+            border-radius: 0 10px 10px 0;
+        }
+
+        .input-group:focus-within .input-group-text {
+            border-color: #2563eb;
+        }
+
+        .input-group:focus-within .form-control {
+            border-color: #2563eb;
+            box-shadow: none;
+        }
+
+        .btn-login {
+            width: 100%;
+            padding: 0.875rem;
+            font-size: 1rem;
+            font-weight: 600;
+            border-radius: 10px;
+            background: linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%);
+            border: none;
+            transition: all 0.3s ease;
+            margin-top: 1rem;
+        }
+
+        .btn-login:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 20px rgba(37, 99, 235, 0.3);
+            background: linear-gradient(135deg, #1d4ed8 0%, #1e40af 100%);
+        }
+
+        .btn-login:active {
+            transform: translateY(0);
+        }
+
+        .form-check {
+            margin-top: 1rem;
+        }
+
+        .form-check-input:checked {
+            background-color: #2563eb;
+            border-color: #2563eb;
+        }
+
+        .forgot-password {
+            text-align: center;
+            margin-top: 1.5rem;
+        }
+
+        .forgot-password a {
+            color: #2563eb;
+            text-decoration: none;
+            font-size: 0.9rem;
+            font-weight: 500;
+            transition: color 0.2s ease;
+        }
+
+        .forgot-password a:hover {
+            color: #1d4ed8;
+            text-decoration: underline;
+        }
+
+        /* ================================
+           ALERTAS
+           ================================ */
+        .alert {
+            border-radius: 10px;
+            border: none;
+            padding: 1rem;
+            margin-bottom: 1.5rem;
+        }
+
+        .alert-danger {
+            background-color: #fef2f2;
+            color: #dc2626;
+        }
+
+        .alert-success {
+            background-color: #f0fdf4;
+            color: #16a34a;
+        }
+
+        /* ================================
+           FOOTER
+           ================================ */
+        .login-footer {
+            margin-top: 2rem;
+            text-align: center;
+            font-size: 0.8rem;
+            color: #94a3b8;
+        }
+
+        /* ================================
+           RESPONSIVIDADE
+           ================================ */
+        @@media (max-width: 992px) {
+            .banner-section {
+                flex: 0 0 50%;
+            }
+            .login-section {
+                flex: 0 0 50%;
+            }
+        }
+
+        @@media (max-width: 768px) {
+            .login-container {
+                flex-direction: column;
+            }
+
+            .banner-section {
+                flex: 0 0 auto;
+                min-height: 200px;
+                padding: 2rem;
+            }
+
+            .banner-title {
+                font-size: 1.5rem;
+            }
+
+            .banner-subtitle,
+            .banner-features {
+                display: none;
+            }
+
+            .login-section {
+                flex: 1;
+                padding: 2rem;
+            }
+        }
+
+        /* ================================
+           ANIMAÇÕES
+           ================================ */
+        .fade-in {
+            animation: fadeIn 0.5s ease-out;
+        }
+
+        @@keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        /* Toggle de senha */
+        .password-toggle {
+            position: absolute;
+            right: 12px;
+            top: 50%;
+            transform: translateY(-50%);
+            background: none;
+            border: none;
+            color: #64748b;
+            cursor: pointer;
+            padding: 0.25rem;
+            z-index: 10;
+        }
+
+        .password-toggle:hover {
+            color: #2563eb;
+        }
+
+        .password-wrapper {
+            position: relative;
+        }
+    </style>
+</head>
+<body>
+    <div class="login-container">
+        <!-- ================================ -->
+        <!-- BANNER LATERAL ESQUERDO -->
+        <!-- ================================ -->
+        <div class="banner-section">
+            <div class="banner-content fade-in">
+                <div class="banner-icon">
+                    <i class="bi bi-box-seam-fill"></i>
+                </div>
+                <h1 class="banner-title">Sistema de Gestão de Estoque</h1>
+                <p class="banner-subtitle">
+                    Controle completo do seu estoque com segurança,
+                    praticidade e relatórios em tempo real.
+                </p>
+
+                <div class="banner-features">
+                    <div class="banner-feature">
+                        <i class="bi bi-graph-up-arrow"></i>
+                        <span>Dashboard com indicadores em tempo real</span>
+                    </div>
+                    <div class="banner-feature">
+                        <i class="bi bi-boxes"></i>
+                        <span>Controle completo de produtos e estoque</span>
+                    </div>
+                    <div class="banner-feature">
+                        <i class="bi bi-arrow-left-right"></i>
+                        <span>Rastreamento de todas as movimentações</span>
+                    </div>
+                    <div class="banner-feature">
+                        <i class="bi bi-file-earmark-bar-graph"></i>
+                        <span>Relatórios detalhados e exportáveis</span>
+                    </div>
+                    <div class="banner-feature">
+                        <i class="bi bi-shield-check"></i>
+                        <span>Controle de acesso por perfil de usuário</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ================================ -->
+        <!-- SEÇÃO DE LOGIN -->
+        <!-- ================================ -->
+        <div class="login-section">
+            <div class="login-box fade-in">
+                <!-- Logo -->
+                <div class="logo-container">
+                    <!-- Substitua pelo caminho da sua logo -->
+                    <!-- <img src="~/images/logo.png" alt="Logo" class="logo-image" /> -->
+                    <!-- Placeholder da logo (remova quando adicionar a imagem real) -->
+                    <div class="logo-placeholder">
+                        <i class="bi bi-shop"></i>
+                    </div>
+
+                    <h2 class="system-name">Supermercado Estoque</h2>
+                    <p class="system-subtitle">Sistema de Gestão</p>
+                </div>
+
+                <!-- Título do formulário -->
+                <h3 class="login-title">Bem-vindo de volta!</h3>
+                <p class="login-subtitle">Entre com suas credenciais para acessar o sistema</p>
+
+                <!-- Mensagens de erro/sucesso -->
+                @if (TempData["Mensagem"] != null)
+                {
+                    <div class="alert alert-success">
+                        <i class="bi bi-check-circle me-2"></i>
+                        @TempData["Mensagem"]
+                    </div>
+                }
+
+                @if (!ViewData.ModelState.IsValid)
+                {
+                    <div class="alert alert-danger">
+                        <i class="bi bi-exclamation-triangle me-2"></i>
+                        @Html.ValidationSummary(true, "", new { @class = "mb-0" })
+                    </div>
+                }
+
+                <!-- Formulário de Login -->
+                <form asp-action="Login" method="post">
+                    <input type="hidden" asp-for="ReturnUrl" />
+
+                    <!-- Campo E-mail -->
+                    <div class="mb-3">
+                        <div class="input-group">
+                            <span class="input-group-text">
+                                <i class="bi bi-envelope"></i>
+                            </span>
+                            <input asp-for="Email"
+                                   type="email"
+                                   class="form-control"
+                                   placeholder="seu.email@empresa.com"
+                                   autocomplete="email"
+                                   autofocus />
+                        </div>
+                        <span asp-validation-for="Email" class="text-danger small"></span>
+                    </div>
+
+                    <!-- Campo Senha -->
+                    <div class="mb-3">
+                        <div class="input-group password-wrapper">
+                            <span class="input-group-text">
+                                <i class="bi bi-lock"></i>
+                            </span>
+                            <input asp-for="Senha"
+                                   type="password"
+                                   class="form-control"
+                                   placeholder="Sua senha"
+                                   autocomplete="current-password"
+                                   id="senha" />
+                            <button type="button" class="password-toggle" onclick="togglePassword()">
+                                <i class="bi bi-eye" id="toggleIcon"></i>
+                            </button>
+                        </div>
+                        <span asp-validation-for="Senha" class="text-danger small"></span>
+                    </div>
+
+                    <!-- Lembrar-me -->
+                    <div class="form-check">
+                        <input asp-for="LembrarMe" type="checkbox" class="form-check-input" id="lembrarMe" />
+                        <label class="form-check-label" for="lembrarMe">
+                            Manter-me conectado
+                        </label>
+                    </div>
+
+                    <!-- Botão de Login -->
+                    <button type="submit" class="btn btn-primary btn-login">
+                        <i class="bi bi-box-arrow-in-right me-2"></i>
+                        Entrar
+                    </button>
+
+                    <!-- Esqueci minha senha -->
+                    <div class="forgot-password">
+                        <a asp-action="EsqueciSenha">
+                            <i class="bi bi-question-circle me-1"></i>
+                            Esqueci minha senha
+                        </a>
+                    </div>
+                </form>
+
+                <!-- Footer -->
+                <div class="login-footer">
+                    <p class="mb-0">
+                        &copy; @DateTime.Now.Year Supermercado Estoque
+                    </p>
+                    <p class="mb-0">
+                        Versão 1.0.0
+                    </p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Scripts -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        // Toggle de visualização da senha
+        function togglePassword() {
+            const senhaInput = document.getElementById('senha');
+            const toggleIcon = document.getElementById('toggleIcon');
+
+            if (senhaInput.type === 'password') {
+                senhaInput.type = 'text';
+                toggleIcon.classList.remove('bi-eye');
+                toggleIcon.classList.add('bi-eye-slash');
+            } else {
+                senhaInput.type = 'password';
+                toggleIcon.classList.remove('bi-eye-slash');
+                toggleIcon.classList.add('bi-eye');
+            }
+        }
+
+        // Previne reenvio do formulário ao atualizar a página
+        if (window.history.replaceState) {
+            window.history.replaceState(null, null, window.location.href);
+        }
+    </script>
+</body>
+</html>

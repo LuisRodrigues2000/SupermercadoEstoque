@@ -52,13 +52,12 @@
                             </a>
                         </li>
 
-                        <!-- Link para Movementações -->
+                        <!-- Link para Movimentações -->
                         <li class="nav-item">
                             <a class="nav-link" asp-area="" asp-controller="Movimentacoes" asp-action="Index">
                                 <i class="bi bi-arrow-left-right me-1"></i>Movimentações
                             </a>
                         </li>
-
 
                         <!-- Dropdown para Relatórios (futuro) -->
                         <li class="nav-item dropdown">
@@ -72,21 +71,82 @@
                                 <li><a class="dropdown-item" href="#"><i class="bi bi-arrow-repeat me-2"></i>Movimentações</a></li>
                             </ul>
                         </li>
+
+                        <!-- Link para Usuários (apenas para Administradores) -->
+                        @if (User.IsInRole("Administrador"))
+                        {
+                            <li class="nav-item">
+                                <a class="nav-link" href="@Url.Action("Index", "Usuarios")">
+                                    <i class="bi bi-people me-1"></i>Usuários
+                                </a>
+                            </li>
+                        }
                     </ul>
 
                     <!-- Menu do usuário (lado direito) -->
-                    <ul class="navbar-nav">
-                        <li class="nav-item dropdown">
-                            <a class="nav-link dropdown-toggle" href="#" role="button" data-bs-toggle="dropdown">
-                                <i class="bi bi-person-circle me-1"></i>Usuário
-                            </a>
-                            <ul class="dropdown-menu">
-                                <li><a class="dropdown-item" href="#"><i class="bi bi-gear me-2"></i>Configurações</a></li>
-                                <li><hr class="dropdown-divider"></li>
-                                <li><a class="dropdown-item" href="#"><i class="bi bi-box-arrow-right me-2"></i>Sair</a></li>
-                            </ul>
-                        </li>
-                    </ul>
+                    @if (User.Identity?.IsAuthenticated == true)
+                    {
+                        <ul class="navbar-nav">
+                            <li class="nav-item dropdown">
+                                <a class="nav-link dropdown-toggle d-flex align-items-center" href="#"
+                                   id="userDropdown" role="button" data-bs-toggle="dropdown" aria-expanded="false">
+                                    <!-- Avatar com inicial do nome -->
+                                    <div class="rounded-circle bg-white text-primary d-flex align-items-center justify-content-center me-2"
+                                         style="width: 32px; height: 32px; font-size: 0.875rem; font-weight: 600;">
+                                        @User.Identity.Name?.Substring(0, 1).ToUpper()
+                                    </div>
+                                    <span class="d-none d-md-inline">@User.Identity.Name</span>
+                                </a>
+                                <ul class="dropdown-menu dropdown-menu-end shadow" aria-labelledby="userDropdown">
+                                    <!-- Informações do usuário -->
+                                    <li>
+                                        <div class="dropdown-item-text px-3 py-2">
+                                            <div class="fw-semibold">@User.Identity.Name</div>
+                                            <small class="text-muted">
+                                                <i class="bi bi-shield-check me-1"></i>@User.FindFirst("Perfil")?.Value
+                                            </small>
+                                        </div>
+                                    </li>
+                                    <li><hr class="dropdown-divider"></li>
+
+                                    <!-- Opções do usuário -->
+                                    <li>
+                                        <a class="dropdown-item" href="#">
+                                            <i class="bi bi-person me-2"></i>Meu Perfil
+                                        </a>
+                                    </li>
+                                    <li>
+                                        <a class="dropdown-item" href="#">
+                                            <i class="bi bi-key me-2"></i>Alterar Senha
+                                        </a>
+                                    </li>
+
+                                    <!-- Configurações (apenas Admin) -->
+                                    @if (User.IsInRole("Administrador"))
+                                    {
+                                        <li><hr class="dropdown-divider"></li>
+                                        <li>
+                                            <a class="dropdown-item" href="#">
+                                                <i class="bi bi-gear me-2"></i>Configurações
+                                            </a>
+                                        </li>
+                                    }
+
+                                    <li><hr class="dropdown-divider"></li>
+
+                                    <!-- Botão de Logout -->
+                                    <li>
+                                        <form asp-controller="Account" asp-action="Logout" method="post" class="d-inline w-100">
+                                            @Html.AntiForgeryToken()
+                                            <button type="submit" class="dropdown-item text-danger">
+                                                <i class="bi bi-box-arrow-right me-2"></i>Sair
+                                            </button>
+                                        </form>
+                                    </li>
+                                </ul>
+                            </li>
+                        </ul>
+                    }
                 </div>
             </div>
         </nav>
