@@ -1,0 +1,95 @@
+﻿@model SupermercadoEstoque.Web.Models.ViewModels.AlterarSenhaViewModel
+@{
+    ViewData["Title"] = Model.PrimeiroAcesso ? "Primeiro Acesso - Alterar Senha" : "Alterar Senha";
+}
+
+<div class="container">
+    <div class="row justify-content-center mt-5">
+        <div class="col-md-5">
+            <div class="card shadow">
+                <div class="card-header bg-primary text-white text-center">
+                    <h4 class="mb-0">
+                        @if (Model.PrimeiroAcesso)
+                        {
+                            <i class="bi bi-shield-lock me-2"></i>
+                            <span>Primeiro Acesso</span>
+                        }
+                        else
+                        {
+                            <i class="bi bi-key me-2"></i>
+                            <span>Alterar Senha</span>
+                        }
+                    </h4>
+                </div>
+                <div class="card-body p-4">
+                    @if (Model.PrimeiroAcesso)
+                    {
+                        <div class="alert alert-info" role="alert">
+                            <i class="bi bi-info-circle me-2"></i>
+                            <strong>Bem-vindo!</strong> Por segurança, você precisa alterar sua senha no primeiro acesso.
+                        </div>
+                    }
+
+                    <form asp-action="AlterarSenha" method="post">
+                        <input type="hidden" asp-for="PrimeiroAcesso" />
+
+                        <div asp-validation-summary="ModelOnly" class="alert alert-danger" role="alert"></div>
+
+                        <div class="mb-3">
+                            <label asp-for="SenhaAtual" class="form-label"></label>
+                            <div class="input-group">
+                                <span class="input-group-text">
+                                    <i class="bi bi-lock"></i>
+                                </span>
+                                <input asp-for="SenhaAtual" class="form-control" placeholder="Digite sua senha atual" />
+                            </div>
+                            <span asp-validation-for="SenhaAtual" class="text-danger small"></span>
+                        </div>
+
+                        <div class="mb-3">
+                            <label asp-for="NovaSenha" class="form-label"></label>
+                            <div class="input-group">
+                                <span class="input-group-text">
+                                    <i class="bi bi-key"></i>
+                                </span>
+                                <input asp-for="NovaSenha" class="form-control" placeholder="Digite a nova senha" />
+                            </div>
+                            <span asp-validation-for="NovaSenha" class="text-danger small"></span>
+                            <div class="form-text">
+                                Mínimo 8 caracteres, com letra maiúscula, minúscula, número e caractere especial.
+                            </div>
+                        </div>
+
+                        <div class="mb-4">
+                            <label asp-for="ConfirmarNovaSenha" class="form-label"></label>
+                            <div class="input-group">
+                                <span class="input-group-text">
+                                    <i class="bi bi-key-fill"></i>
+                                </span>
+                                <input asp-for="ConfirmarNovaSenha" class="form-control" placeholder="Confirme a nova senha" />
+                            </div>
+                            <span asp-validation-for="ConfirmarNovaSenha" class="text-danger small"></span>
+                        </div>
+
+                        <div class="d-grid gap-2">
+                            <button type="submit" class="btn btn-primary">
+                                <i class="bi bi-check-lg me-2"></i>Alterar Senha
+                            </button>
+
+                            @if (!Model.PrimeiroAcesso)
+                            {
+                                <a asp-action="Index" asp-controller="Home" class="btn btn-outline-secondary">
+                                    <i class="bi bi-arrow-left me-2"></i>Voltar
+                                </a>
+                            }
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

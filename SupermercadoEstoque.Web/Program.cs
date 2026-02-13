@@ -3,6 +3,8 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc.Authorization;
 using Microsoft.EntityFrameworkCore;
 using SupermercadoEstoque.Infrastructure.Data;
+using SupermercadoEstoque.Web.Filters;
+using SupermercadoEstoque.Web.Authorization;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -31,6 +33,14 @@ builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationSc
 builder.Services.AddAuthorization();
 
 // ================================
+// CONFIGURAÇÃO DE AUTORIZAÇÃO
+// ================================
+builder.Services.AddAuthorization(options =>
+{
+    PoliticasAutorizacao.ConfigurarPoliticas(options);
+});
+
+// ================================
 // CONFIGURAÇÃO DO MVC
 // ================================
 builder.Services.AddControllersWithViews(options =>
@@ -39,7 +49,11 @@ builder.Services.AddControllersWithViews(options =>
         .RequireAuthenticatedUser()
         .Build();
     options.Filters.Add(new AuthorizeFilter(policy));
+    options.Filters.Add<PrimeiroAcessoFilter>();
 });
+
+// Registro do filtro de primeiro acesso como serviço
+builder.Services.AddScoped<PrimeiroAcessoFilter>();
 
 var app = builder.Build();
 

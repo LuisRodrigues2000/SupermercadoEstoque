@@ -5,35 +5,35 @@
 <div class="container">
     <div class="row justify-content-center mt-5">
         <div class="col-md-6">
-            <div class="card border-0 shadow-sm text-center">
-                <div class="card-body py-5">
-                    <div class="mb-4">
-                        <i class="bi bi-shield-x text-danger" style="font-size: 5rem;"></i>
-                    </div>
+            <div class="card shadow border-danger">
+                <div class="card-header bg-danger text-white text-center">
+                    <h4 class="mb-0">
+                        <i class="bi bi-shield-x me-2"></i>
+                        Acesso Negado
+                    </h4>
+                </div>
+                <div class="card-body text-center p-5">
+                    <i class="bi bi-exclamation-octagon text-danger" style="font-size: 4rem;"></i>
 
-                    <h1 class="h3 text-danger mb-3">Acesso Negado</h1>
+                    <h5 class="mt-4">Você não tem permissão para acessar esta página.</h5>
 
-                    <p class="text-muted mb-4">
-                        Você não tem permissão para acessar esta página.<br>
-                        Entre em contato com o administrador se acredita que isso é um erro.
+                    <p class="text-muted mt-3">
+                        Se você acredita que deveria ter acesso a este recurso,
+                        entre em contato com o administrador do sistema.
                     </p>
 
-                    <div class="d-flex justify-content-center gap-3">
-                        <a href="@Url.Action("Index", "Home")" class="btn btn-primary">
-                            <i class="bi bi-house me-2"></i>Ir para o Início
+                    <div class="d-grid gap-2 col-6 mx-auto mt-4">
+                        <a asp-action="Index" asp-controller="Home" class="btn btn-primary">
+                            <i class="bi bi-house me-2"></i>Voltar para o Início
                         </a>
-                        <button onclick="history.back()" class="btn btn-outline-secondary">
-                            <i class="bi bi-arrow-left me-2"></i>Voltar
-                        </button>
                     </div>
-
-                    <hr class="my-4">
-
-                    <p class="small text-muted mb-0">
-                        <i class="bi bi-info-circle me-1"></i>
-                        Usuário logado: <strong>@User.Identity?.Name</strong><br>
-                        Perfil: <strong>@User.FindFirst("Perfil")?.Value</strong>
-                    </p>
+                </div>
+                <div class="card-footer text-muted text-center small">
+                    <i class="bi bi-person-circle me-1"></i>
+                    Logado como: @User.Identity?.Name
+                    <span class="mx-2">|</span>
+                    <i class="bi bi-shield me-1"></i>
+                    Perfil: @User.FindFirst("Perfil")?.Value
                 </div>
             </div>
         </div>

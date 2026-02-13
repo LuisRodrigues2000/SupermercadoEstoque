@@ -8,6 +8,7 @@ using Microsoft.EntityFrameworkCore;
 using SupermercadoEstoque.Infrastructure.Data;
 using SupermercadoEstoque.Infrastructure.Models;
 using SupermercadoEstoque.Infrastructure.Models.Enums;
+using SupermercadoEstoque.Web.Models.ViewModels;
 using SupermercadoEstoque.Web.ViewModels;
 
 namespace SupermercadoEstoque.Web.Controllers
@@ -237,5 +238,101 @@ namespace SupermercadoEstoque.Web.Controllers
         {
             return BCrypt.Net.BCrypt.HashPassword(senha, BCrypt.Net.BCrypt.GenerateSalt(11));
         }
+
+        /// <summary>
+        /// Exibe a tela de alteração de senha
+        /// </summary>
+        [HttpGet]
+        [Authorize]
+        public async Task<IActionResult> AlterarSenha()
+        {
+            var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+
+            if (string.IsNullOrEmpty(userId))
+            {
+                return RedirectToAction("Login");
+            }
+
+            var usuario = await _context.Usuarios.FindAsync(int.Parse(userId));
+
+            if (usuario == null)
+            {
+                return RedirectToAction("Login");
+            }
+
+            var model = new AlterarSenhaViewModel
+            {
+                PrimeiroAcesso = usuario.PrimeiroAcesso
+            };
+
+            return View(model);
+        }
+
+        /// <summary>
+        /// Processa a alteração de senha
+        /// </summary>
+        [HttpPost]
+        [Authorize]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> AlterarSenha(AlterarSenhaViewModel model)
+        {
+            if (!ModelState.IsValid)
+            {
+                return View(model);
+            }
+
+            try
+            {
+                var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+
+                if (string.IsNullOrEmpty(userId))
+                {
+                    return RedirectToAction("Login");
+                }
+
+                var usuario = await _context.Usuarios.FindAsync(int.Parse(userId));
+
+                if (usuario == null)
+                {
+                    return RedirectToAction("Login");
+                }
+
+                // Verifica a senha atual
+                if (!BCrypt.Net.BCrypt.Verify(model.SenhaAtual, usuario.SenhaHash))
+                {
+                    ModelState.AddModelError("SenhaAtual", "Senha atual incorreta.");
+                    model.PrimeiroAcesso = usuario.PrimeiroAcesso;
+                    return View(model);
+                }
+
+                // Verifica se a nova senha é diferente da atual
+                if (BCrypt.Net.BCrypt.Verify(model.NovaSenha, usuario.SenhaHash))
+                {
+                    ModelState.AddModelError("NovaSenha", "A nova senha deve ser diferente da senha atual.");
+                    model.PrimeiroAcesso = usuario.PrimeiroAcesso;
+                    return View(model);
+                }
+
+                // Atualiza a senha
+                usuario.SenhaHash = BCrypt.Net.BCrypt.HashPassword(model.NovaSenha);
+                usuario.PrimeiroAcesso = false;
+                usuario.DataAtualizacao = DateTime.Now;
+
+                await _context.SaveChangesAsync();
+
+                _logger.LogInformation("Usuário {Email} alterou a senha com sucesso.", usuario.Email);
+
+                TempData["Sucesso"] = "Senha alterada com sucesso!";
+
+                return RedirectToAction("Index", "Home");
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Erro ao alterar senha.");
+                ModelState.AddModelError(string.Empty, "Ocorreu um erro ao alterar a senha. Tente novamente.");
+                return View(model);
+            }
+        }
+
     }
 }

@@ -1,0 +1,92 @@
+﻿@model SupermercadoEstoque.Web.ViewModels.UsuarioListViewModel
+@{
+    ViewData["Title"] = "Detalhes do Usuário";
+}
+
+<div class="container">
+    <div class="row justify-content-center">
+        <div class="col-md-6">
+            <div class="card shadow">
+                <div class="card-header bg-info text-white">
+                    <h5 class="mb-0">
+                        <i class="bi bi-person-circle me-2"></i>Detalhes do Usuário
+                    </h5>
+                </div>
+                <div class="card-body p-4">
+                    <dl class="row">
+                        <dt class="col-sm-4">Nome</dt>
+                        <dd class="col-sm-8">@Model.Nome</dd>
+
+                        <dt class="col-sm-4">E-mail</dt>
+                        <dd class="col-sm-8">@Model.Email</dd>
+
+                        <dt class="col-sm-4">Perfil</dt>
+                        <dd class="col-sm-8">
+                            <span class="badge @GetPerfilBadgeClass(Model.Perfil)">@Model.Perfil</span>
+                        </dd>
+
+                        <dt class="col-sm-4">Status</dt>
+                        <dd class="col-sm-8">
+                            @if (Model.Ativo)
+                            {
+                                <span class="badge bg-success">Ativo</span>
+                            }
+                            else
+                            {
+                                <span class="badge bg-danger">Inativo</span>
+                            }
+                        </dd>
+
+                        <dt class="col-sm-4">Primeiro Acesso</dt>
+                        <dd class="col-sm-8">
+                            @if (Model.PrimeiroAcesso)
+                            {
+                                <span class="badge bg-warning text-dark">Pendente</span>
+                            }
+                            else
+                            {
+                                <span class="badge bg-secondary">Realizado</span>
+                            }
+                        </dd>
+
+                        <dt class="col-sm-4">Data de Criação</dt>
+                        <dd class="col-sm-8">@Model.DataCriacao.ToString("dd/MM/yyyy HH:mm")</dd>
+
+                        <dt class="col-sm-4">Último Acesso</dt>
+                        <dd class="col-sm-8">
+                            @(Model.UltimoAcesso?.ToString("dd/MM/yyyy HH:mm") ?? "Nunca acessou")
+                        </dd>
+                    </dl>
+
+                    <hr />
+
+                    <div class="d-flex gap-2">
+                        <a asp-action="Edit" asp-route-id="@Model.Id" class="btn btn-primary">
+                            <i class="bi bi-pencil me-2"></i>Editar
+                        </a>
+                        <a asp-action="RedefinirSenha" asp-route-id="@Model.Id" class="btn btn-warning">
+                            <i class="bi bi-key me-2"></i>Redefinir Senha
+                        </a>
+                        <a asp-action="Index" class="btn btn-outline-secondary">
+                            <i class="bi bi-arrow-left me-2"></i>Voltar
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@functions {
+    string GetPerfilBadgeClass(SupermercadoEstoque.Infrastructure.Models.Enums.Perfil perfil)
+    {
+        return perfil switch
+        {
+            SupermercadoEstoque.Infrastructure.Models.Enums.Perfil.Administrador => "bg-danger",
+            SupermercadoEstoque.Infrastructure.Models.Enums.Perfil.Gerente => "bg-primary",
+            SupermercadoEstoque.Infrastructure.Models.Enums.Perfil.Operador => "bg-success",
+            SupermercadoEstoque.Infrastructure.Models.Enums.Perfil.Consulta => "bg-secondary",
+            _ => "bg-secondary"
+        };
+    }
+}
