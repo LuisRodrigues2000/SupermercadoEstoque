@@ -88,8 +88,18 @@
                         @if (PermissaoHelper.PodeGerenciarUsuarios(User))
                         {
                             <li class="nav-item">
-                                <a class="nav-link" href="@Url.Action("Index", "Usuarios")">
-                                    <i class="bi bi-people me-1"></i>Usuários
+                                <a class="nav-link" asp-controller="Usuarios" asp-action="Index">
+                                    <i class="bi bi-people me-1"></i> Usuários
+                                </a>
+                            </li>
+                        }
+
+                        <!-- Perfis - Apenas Administrador -->
+                        @if (PermissaoHelper.PodeGerenciarUsuarios(User))
+                        {
+                            <li class="nav-item">
+                                <a class="nav-link" asp-controller="Perfis" asp-action="Index">
+                                    <i class="bi bi-shield-lock me-1"></i> Perfis
                                 </a>
                             </li>
                         }

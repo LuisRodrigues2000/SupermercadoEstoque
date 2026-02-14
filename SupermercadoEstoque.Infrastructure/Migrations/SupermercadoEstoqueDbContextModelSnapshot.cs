@@ -66,6 +66,9 @@ namespace SupermercadoEstoque.Infrastructure.Migrations
                     b.Property<int>("TipoMovimentacao")
                         .HasColumnType("int");
 
+                    b.Property<int?>("UsuarioId")
+                        .HasColumnType("int");
+
                     b.Property<string>("UsuarioResponsavel")
                         .IsRequired()
                         .HasMaxLength(100)
@@ -75,7 +78,690 @@ namespace SupermercadoEstoque.Infrastructure.Migrations
 
                     b.HasIndex("ProdutoId");
 
+                    b.HasIndex("UsuarioId");
+
                     b.ToTable("MovimentacoesEstoque", (string)null);
+                });
+
+            modelBuilder.Entity("SupermercadoEstoque.Infrastructure.Models.Perfil", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<bool>("Ativo")
+                        .HasColumnType("bit");
+
+                    b.Property<DateTime>("DataCriacao")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("Descricao")
+                        .HasMaxLength(255)
+                        .HasColumnType("nvarchar(255)");
+
+                    b.Property<bool>("EhSistema")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("Nome")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Nome")
+                        .IsUnique();
+
+                    b.ToTable("Perfis", (string)null);
+
+                    b.HasData(
+                        new
+                        {
+                            Id = 1,
+                            Ativo = true,
+                            DataCriacao = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified),
+                            Descricao = "Acesso total ao sistema",
+                            EhSistema = true,
+                            Nome = "Administrador"
+                        },
+                        new
+                        {
+                            Id = 2,
+                            Ativo = true,
+                            DataCriacao = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified),
+                            Descricao = "Acesso gerencial",
+                            EhSistema = true,
+                            Nome = "Gerente"
+                        },
+                        new
+                        {
+                            Id = 3,
+                            Ativo = true,
+                            DataCriacao = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified),
+                            Descricao = "Acesso operacional",
+                            EhSistema = true,
+                            Nome = "Operador"
+                        },
+                        new
+                        {
+                            Id = 4,
+                            Ativo = true,
+                            DataCriacao = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified),
+                            Descricao = "Apenas visualização",
+                            EhSistema = true,
+                            Nome = "Consulta"
+                        });
+                });
+
+            modelBuilder.Entity("SupermercadoEstoque.Infrastructure.Models.PerfilPermissao", b =>
+                {
+                    b.Property<int>("PerfilId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("PermissaoId")
+                        .HasColumnType("int");
+
+                    b.HasKey("PerfilId", "PermissaoId");
+
+                    b.HasIndex("PermissaoId");
+
+                    b.ToTable("PerfilPermissoes", (string)null);
+
+                    b.HasData(
+                        new
+                        {
+                            PerfilId = 1,
+                            PermissaoId = 1
+                        },
+                        new
+                        {
+                            PerfilId = 1,
+                            PermissaoId = 2
+                        },
+                        new
+                        {
+                            PerfilId = 1,
+                            PermissaoId = 3
+                        },
+                        new
+                        {
+                            PerfilId = 1,
+                            PermissaoId = 4
+                        },
+                        new
+                        {
+                            PerfilId = 1,
+                            PermissaoId = 5
+                        },
+                        new
+                        {
+                            PerfilId = 1,
+                            PermissaoId = 6
+                        },
+                        new
+                        {
+                            PerfilId = 1,
+                            PermissaoId = 7
+                        },
+                        new
+                        {
+                            PerfilId = 1,
+                            PermissaoId = 8
+                        },
+                        new
+                        {
+                            PerfilId = 1,
+                            PermissaoId = 9
+                        },
+                        new
+                        {
+                            PerfilId = 1,
+                            PermissaoId = 10
+                        },
+                        new
+                        {
+                            PerfilId = 1,
+                            PermissaoId = 11
+                        },
+                        new
+                        {
+                            PerfilId = 1,
+                            PermissaoId = 12
+                        },
+                        new
+                        {
+                            PerfilId = 1,
+                            PermissaoId = 13
+                        },
+                        new
+                        {
+                            PerfilId = 1,
+                            PermissaoId = 14
+                        },
+                        new
+                        {
+                            PerfilId = 1,
+                            PermissaoId = 15
+                        },
+                        new
+                        {
+                            PerfilId = 1,
+                            PermissaoId = 16
+                        },
+                        new
+                        {
+                            PerfilId = 1,
+                            PermissaoId = 17
+                        },
+                        new
+                        {
+                            PerfilId = 1,
+                            PermissaoId = 18
+                        },
+                        new
+                        {
+                            PerfilId = 1,
+                            PermissaoId = 19
+                        },
+                        new
+                        {
+                            PerfilId = 1,
+                            PermissaoId = 20
+                        },
+                        new
+                        {
+                            PerfilId = 1,
+                            PermissaoId = 21
+                        },
+                        new
+                        {
+                            PerfilId = 1,
+                            PermissaoId = 22
+                        },
+                        new
+                        {
+                            PerfilId = 1,
+                            PermissaoId = 23
+                        },
+                        new
+                        {
+                            PerfilId = 1,
+                            PermissaoId = 24
+                        },
+                        new
+                        {
+                            PerfilId = 1,
+                            PermissaoId = 25
+                        },
+                        new
+                        {
+                            PerfilId = 1,
+                            PermissaoId = 26
+                        },
+                        new
+                        {
+                            PerfilId = 1,
+                            PermissaoId = 27
+                        },
+                        new
+                        {
+                            PerfilId = 1,
+                            PermissaoId = 28
+                        },
+                        new
+                        {
+                            PerfilId = 1,
+                            PermissaoId = 29
+                        },
+                        new
+                        {
+                            PerfilId = 2,
+                            PermissaoId = 1
+                        },
+                        new
+                        {
+                            PerfilId = 2,
+                            PermissaoId = 2
+                        },
+                        new
+                        {
+                            PerfilId = 2,
+                            PermissaoId = 3
+                        },
+                        new
+                        {
+                            PerfilId = 2,
+                            PermissaoId = 4
+                        },
+                        new
+                        {
+                            PerfilId = 2,
+                            PermissaoId = 5
+                        },
+                        new
+                        {
+                            PerfilId = 2,
+                            PermissaoId = 7
+                        },
+                        new
+                        {
+                            PerfilId = 2,
+                            PermissaoId = 8
+                        },
+                        new
+                        {
+                            PerfilId = 2,
+                            PermissaoId = 9
+                        },
+                        new
+                        {
+                            PerfilId = 2,
+                            PermissaoId = 10
+                        },
+                        new
+                        {
+                            PerfilId = 2,
+                            PermissaoId = 11
+                        },
+                        new
+                        {
+                            PerfilId = 2,
+                            PermissaoId = 12
+                        },
+                        new
+                        {
+                            PerfilId = 2,
+                            PermissaoId = 13
+                        },
+                        new
+                        {
+                            PerfilId = 2,
+                            PermissaoId = 14
+                        },
+                        new
+                        {
+                            PerfilId = 2,
+                            PermissaoId = 15
+                        },
+                        new
+                        {
+                            PerfilId = 2,
+                            PermissaoId = 16
+                        },
+                        new
+                        {
+                            PerfilId = 2,
+                            PermissaoId = 17
+                        },
+                        new
+                        {
+                            PerfilId = 2,
+                            PermissaoId = 18
+                        },
+                        new
+                        {
+                            PerfilId = 2,
+                            PermissaoId = 29
+                        },
+                        new
+                        {
+                            PerfilId = 3,
+                            PermissaoId = 1
+                        },
+                        new
+                        {
+                            PerfilId = 3,
+                            PermissaoId = 3
+                        },
+                        new
+                        {
+                            PerfilId = 3,
+                            PermissaoId = 8
+                        },
+                        new
+                        {
+                            PerfilId = 3,
+                            PermissaoId = 9
+                        },
+                        new
+                        {
+                            PerfilId = 3,
+                            PermissaoId = 10
+                        },
+                        new
+                        {
+                            PerfilId = 3,
+                            PermissaoId = 12
+                        },
+                        new
+                        {
+                            PerfilId = 3,
+                            PermissaoId = 14
+                        },
+                        new
+                        {
+                            PerfilId = 4,
+                            PermissaoId = 1
+                        },
+                        new
+                        {
+                            PerfilId = 4,
+                            PermissaoId = 2
+                        },
+                        new
+                        {
+                            PerfilId = 4,
+                            PermissaoId = 3
+                        },
+                        new
+                        {
+                            PerfilId = 4,
+                            PermissaoId = 7
+                        },
+                        new
+                        {
+                            PerfilId = 4,
+                            PermissaoId = 8
+                        },
+                        new
+                        {
+                            PerfilId = 4,
+                            PermissaoId = 12
+                        },
+                        new
+                        {
+                            PerfilId = 4,
+                            PermissaoId = 14
+                        },
+                        new
+                        {
+                            PerfilId = 4,
+                            PermissaoId = 15
+                        },
+                        new
+                        {
+                            PerfilId = 4,
+                            PermissaoId = 16
+                        },
+                        new
+                        {
+                            PerfilId = 4,
+                            PermissaoId = 17
+                        });
+                });
+
+            modelBuilder.Entity("SupermercadoEstoque.Infrastructure.Models.Permissao", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("Codigo")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("Descricao")
+                        .HasMaxLength(255)
+                        .HasColumnType("nvarchar(255)");
+
+                    b.Property<string>("Modulo")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.Property<string>("Nome")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<int>("Ordem")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Codigo")
+                        .IsUnique();
+
+                    b.ToTable("Permissoes", (string)null);
+
+                    b.HasData(
+                        new
+                        {
+                            Id = 1,
+                            Codigo = "Dashboard.Visualizar",
+                            Modulo = "Dashboard",
+                            Nome = "Visualizar Dashboard",
+                            Ordem = 1
+                        },
+                        new
+                        {
+                            Id = 2,
+                            Codigo = "Dashboard.IndicadoresFinanceiros",
+                            Modulo = "Dashboard",
+                            Nome = "Ver Indicadores Financeiros",
+                            Ordem = 2
+                        },
+                        new
+                        {
+                            Id = 3,
+                            Codigo = "Produtos.Visualizar",
+                            Modulo = "Produtos",
+                            Nome = "Listar Produtos",
+                            Ordem = 1
+                        },
+                        new
+                        {
+                            Id = 4,
+                            Codigo = "Produtos.Criar",
+                            Modulo = "Produtos",
+                            Nome = "Cadastrar Produto",
+                            Ordem = 2
+                        },
+                        new
+                        {
+                            Id = 5,
+                            Codigo = "Produtos.Editar",
+                            Modulo = "Produtos",
+                            Nome = "Editar Produto",
+                            Ordem = 3
+                        },
+                        new
+                        {
+                            Id = 6,
+                            Codigo = "Produtos.Excluir",
+                            Modulo = "Produtos",
+                            Nome = "Excluir Produto",
+                            Ordem = 4
+                        },
+                        new
+                        {
+                            Id = 7,
+                            Codigo = "Produtos.VerPrecoCusto",
+                            Modulo = "Produtos",
+                            Nome = "Ver Preço de Custo",
+                            Ordem = 5
+                        },
+                        new
+                        {
+                            Id = 8,
+                            Codigo = "Estoque.Visualizar",
+                            Modulo = "Estoque",
+                            Nome = "Visualizar Estoque",
+                            Ordem = 1
+                        },
+                        new
+                        {
+                            Id = 9,
+                            Codigo = "Estoque.Entrada",
+                            Modulo = "Estoque",
+                            Nome = "Registrar Entrada",
+                            Ordem = 2
+                        },
+                        new
+                        {
+                            Id = 10,
+                            Codigo = "Estoque.Saida",
+                            Modulo = "Estoque",
+                            Nome = "Registrar Saída",
+                            Ordem = 3
+                        },
+                        new
+                        {
+                            Id = 11,
+                            Codigo = "Estoque.Ajustar",
+                            Modulo = "Estoque",
+                            Nome = "Ajustar Estoque",
+                            Ordem = 4
+                        },
+                        new
+                        {
+                            Id = 12,
+                            Codigo = "Movimentacoes.Visualizar",
+                            Modulo = "Movimentações",
+                            Nome = "Visualizar Movimentações",
+                            Ordem = 1
+                        },
+                        new
+                        {
+                            Id = 13,
+                            Codigo = "Movimentacoes.Estornar",
+                            Modulo = "Movimentações",
+                            Nome = "Estornar Movimentação",
+                            Ordem = 2
+                        },
+                        new
+                        {
+                            Id = 14,
+                            Codigo = "Relatorios.Estoque",
+                            Modulo = "Relatórios",
+                            Nome = "Relatório de Estoque",
+                            Ordem = 1
+                        },
+                        new
+                        {
+                            Id = 15,
+                            Codigo = "Relatorios.Movimentacoes",
+                            Modulo = "Relatórios",
+                            Nome = "Relatório de Movimentações",
+                            Ordem = 2
+                        },
+                        new
+                        {
+                            Id = 16,
+                            Codigo = "Relatorios.Financeiro",
+                            Modulo = "Relatórios",
+                            Nome = "Relatório Financeiro",
+                            Ordem = 3
+                        },
+                        new
+                        {
+                            Id = 17,
+                            Codigo = "Relatorios.Exportar",
+                            Modulo = "Relatórios",
+                            Nome = "Exportar Relatórios",
+                            Ordem = 4
+                        },
+                        new
+                        {
+                            Id = 18,
+                            Codigo = "Usuarios.Visualizar",
+                            Modulo = "Usuários",
+                            Nome = "Listar Usuários",
+                            Ordem = 1
+                        },
+                        new
+                        {
+                            Id = 19,
+                            Codigo = "Usuarios.Criar",
+                            Modulo = "Usuários",
+                            Nome = "Cadastrar Usuário",
+                            Ordem = 2
+                        },
+                        new
+                        {
+                            Id = 20,
+                            Codigo = "Usuarios.Editar",
+                            Modulo = "Usuários",
+                            Nome = "Editar Usuário",
+                            Ordem = 3
+                        },
+                        new
+                        {
+                            Id = 21,
+                            Codigo = "Usuarios.Desativar",
+                            Modulo = "Usuários",
+                            Nome = "Desativar Usuário",
+                            Ordem = 4
+                        },
+                        new
+                        {
+                            Id = 22,
+                            Codigo = "Usuarios.AlterarPermissoes",
+                            Modulo = "Usuários",
+                            Nome = "Alterar Permissões",
+                            Ordem = 5
+                        },
+                        new
+                        {
+                            Id = 23,
+                            Codigo = "Perfis.Visualizar",
+                            Modulo = "Perfis",
+                            Nome = "Listar Perfis",
+                            Ordem = 1
+                        },
+                        new
+                        {
+                            Id = 24,
+                            Codigo = "Perfis.Criar",
+                            Modulo = "Perfis",
+                            Nome = "Criar Perfil",
+                            Ordem = 2
+                        },
+                        new
+                        {
+                            Id = 25,
+                            Codigo = "Perfis.Editar",
+                            Modulo = "Perfis",
+                            Nome = "Editar Perfil",
+                            Ordem = 3
+                        },
+                        new
+                        {
+                            Id = 26,
+                            Codigo = "Perfis.Excluir",
+                            Modulo = "Perfis",
+                            Nome = "Excluir Perfil",
+                            Ordem = 4
+                        },
+                        new
+                        {
+                            Id = 27,
+                            Codigo = "Configuracoes.Acessar",
+                            Modulo = "Configurações",
+                            Nome = "Acessar Configurações",
+                            Ordem = 1
+                        },
+                        new
+                        {
+                            Id = 28,
+                            Codigo = "Configuracoes.Backup",
+                            Modulo = "Configurações",
+                            Nome = "Backup/Restore",
+                            Ordem = 2
+                        },
+                        new
+                        {
+                            Id = 29,
+                            Codigo = "Configuracoes.Logs",
+                            Modulo = "Configurações",
+                            Nome = "Logs de Auditoria",
+                            Ordem = 3
+                        });
                 });
 
             modelBuilder.Entity("SupermercadoEstoque.Infrastructure.Models.Produto", b =>
@@ -90,6 +776,7 @@ namespace SupermercadoEstoque.Infrastructure.Migrations
                         .HasColumnType("bit");
 
                     b.Property<string>("Categoria")
+                        .IsRequired()
                         .HasMaxLength(100)
                         .HasColumnType("nvarchar(100)");
 
@@ -124,6 +811,9 @@ namespace SupermercadoEstoque.Infrastructure.Migrations
                         .HasPrecision(18, 2)
                         .HasColumnType("decimal(18,2)");
 
+                    b.Property<bool>("ProducaoPropria")
+                        .HasColumnType("bit");
+
                     b.Property<int>("QuantidadeEstoque")
                         .HasColumnType("int");
 
@@ -140,6 +830,57 @@ namespace SupermercadoEstoque.Infrastructure.Migrations
                     b.ToTable("Produtos", (string)null);
                 });
 
+            modelBuilder.Entity("SupermercadoEstoque.Infrastructure.Models.Usuario", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<bool>("Ativo")
+                        .HasColumnType("bit");
+
+                    b.Property<DateTime?>("DataAtualizacao")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime>("DataCriacao")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("Email")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<string>("Nome")
+                        .IsRequired()
+                        .HasMaxLength(150)
+                        .HasColumnType("nvarchar(150)");
+
+                    b.Property<int>("PerfilId")
+                        .HasColumnType("int");
+
+                    b.Property<bool>("PrimeiroAcesso")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("SenhaHash")
+                        .IsRequired()
+                        .HasMaxLength(255)
+                        .HasColumnType("nvarchar(255)");
+
+                    b.Property<DateTime?>("UltimoAcesso")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Email")
+                        .IsUnique();
+
+                    b.HasIndex("PerfilId");
+
+                    b.ToTable("Usuarios", (string)null);
+                });
+
             modelBuilder.Entity("SupermercadoEstoque.Infrastructure.Models.MovimentacaoEstoque", b =>
                 {
                     b.HasOne("SupermercadoEstoque.Infrastructure.Models.Produto", "Produto")
@@ -148,10 +889,64 @@ namespace SupermercadoEstoque.Infrastructure.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
+                    b.HasOne("SupermercadoEstoque.Infrastructure.Models.Usuario", "Usuario")
+                        .WithMany("MovimentacoesEstoque")
+                        .HasForeignKey("UsuarioId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
                     b.Navigation("Produto");
+
+                    b.Navigation("Usuario");
+                });
+
+            modelBuilder.Entity("SupermercadoEstoque.Infrastructure.Models.PerfilPermissao", b =>
+                {
+                    b.HasOne("SupermercadoEstoque.Infrastructure.Models.Perfil", "Perfil")
+                        .WithMany("PerfilPermissoes")
+                        .HasForeignKey("PerfilId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("SupermercadoEstoque.Infrastructure.Models.Permissao", "Permissao")
+                        .WithMany("PerfilPermissoes")
+                        .HasForeignKey("PermissaoId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Perfil");
+
+                    b.Navigation("Permissao");
+                });
+
+            modelBuilder.Entity("SupermercadoEstoque.Infrastructure.Models.Usuario", b =>
+                {
+                    b.HasOne("SupermercadoEstoque.Infrastructure.Models.Perfil", "Perfil")
+                        .WithMany("Usuarios")
+                        .HasForeignKey("PerfilId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Perfil");
+                });
+
+            modelBuilder.Entity("SupermercadoEstoque.Infrastructure.Models.Perfil", b =>
+                {
+                    b.Navigation("PerfilPermissoes");
+
+                    b.Navigation("Usuarios");
+                });
+
+            modelBuilder.Entity("SupermercadoEstoque.Infrastructure.Models.Permissao", b =>
+                {
+                    b.Navigation("PerfilPermissoes");
                 });
 
             modelBuilder.Entity("SupermercadoEstoque.Infrastructure.Models.Produto", b =>
+                {
+                    b.Navigation("MovimentacoesEstoque");
+                });
+
+            modelBuilder.Entity("SupermercadoEstoque.Infrastructure.Models.Usuario", b =>
                 {
                     b.Navigation("MovimentacoesEstoque");
                 });

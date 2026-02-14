@@ -3,11 +3,9 @@ using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.CodeAnalysis.Scripting;
 using Microsoft.EntityFrameworkCore;
 using SupermercadoEstoque.Infrastructure.Data;
 using SupermercadoEstoque.Infrastructure.Models;
-using SupermercadoEstoque.Infrastructure.Models.Enums;
 using SupermercadoEstoque.Web.Models.ViewModels;
 using SupermercadoEstoque.Web.ViewModels;
 
@@ -69,8 +67,9 @@ namespace SupermercadoEstoque.Web.Controllers
 
             try
             {
-                // Busca o usuário pelo email
+                // Busca o usuário pelo email, incluindo o Perfil
                 var usuario = await _context.Usuarios
+                    .Include(u => u.Perfil)
                     .FirstOrDefaultAsync(u => u.Email.ToLower() == model.Email.ToLower());
 
                 // Verifica se o usuário existe
@@ -89,6 +88,14 @@ namespace SupermercadoEstoque.Web.Controllers
                     return View(model);
                 }
 
+                // Verifica se o perfil está ativo
+                if (!usuario.Perfil.Ativo)
+                {
+                    _logger.LogWarning("Tentativa de login com perfil inativo: {Email}", model.Email);
+                    ModelState.AddModelError(string.Empty, "Seu perfil de acesso está inativo. Entre em contato com o administrador.");
+                    return View(model);
+                }
+
                 // Verifica a senha
                 if (!VerificarSenha(model.Senha, usuario.SenhaHash))
                 {
@@ -99,14 +106,14 @@ namespace SupermercadoEstoque.Web.Controllers
 
                 // Cria as claims do usuário
                 var claims = new List<Claim>
-        {
-            new Claim(ClaimTypes.NameIdentifier, usuario.Id.ToString()),
-            new Claim(ClaimTypes.Name, usuario.Nome),
-            new Claim(ClaimTypes.Email, usuario.Email),
-            new Claim(ClaimTypes.Role, usuario.Perfil.ToString()),
-            new Claim("Perfil", usuario.Perfil.ToString()),
-            new Claim("PerfilId", ((int)usuario.Perfil).ToString())
-        };
+                {
+                    new Claim(ClaimTypes.NameIdentifier, usuario.Id.ToString()),
+                    new Claim(ClaimTypes.Name, usuario.Nome),
+                    new Claim(ClaimTypes.Email, usuario.Email),
+                    new Claim(ClaimTypes.Role, usuario.Perfil.Nome),
+                    new Claim("Perfil", usuario.Perfil.Nome),
+                    new Claim("PerfilId", usuario.PerfilId.ToString())
+                };
 
                 var claimsIdentity = new ClaimsIdentity(claims, CookieAuthenticationDefaults.AuthenticationScheme);
                 var claimsPrincipal = new ClaimsPrincipal(claimsIdentity);
@@ -220,7 +227,6 @@ namespace SupermercadoEstoque.Web.Controllers
         /// </summary>
         private bool VerificarSenha(string senha, string senhaHash)
         {
-            // Usando BCrypt para verificação de senha
             try
             {
                 return BCrypt.Net.BCrypt.Verify(senha, senhaHash);
@@ -333,6 +339,5 @@ namespace SupermercadoEstoque.Web.Controllers
                 return View(model);
             }
         }
-
     }
 }

@@ -1,0 +1,114 @@
+﻿@model List<SupermercadoEstoque.Web.ViewModels.Perfis.PerfilIndexViewModel>
+
+@{
+    ViewData["Title"] = "Perfis de Acesso";
+}
+
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h1 class="h3 mb-0">
+        <i class="bi bi-shield-lock me-2"></i>Perfis de Acesso
+    </h1>
+    <a asp-action="Create" class="btn btn-primary">
+        <i class="bi bi-plus-lg me-1"></i> Novo Perfil
+    </a>
+</div>
+
+@if (TempData["Sucesso"] != null)
+{
+    <div class="alert alert-success alert-dismissible fade show" role="alert">
+        <i class="bi bi-check-circle me-2"></i>@TempData["Sucesso"]
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    </div>
+}
+
+@if (TempData["Erro"] != null)
+{
+    <div class="alert alert-danger alert-dismissible fade show" role="alert">
+        <i class="bi bi-exclamation-circle me-2"></i>@TempData["Erro"]
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    </div>
+}
+
+<div class="card shadow-sm">
+    <div class="card-body">
+        <div class="table-responsive">
+            <table class="table table-hover align-middle">
+                <thead class="table-light">
+                    <tr>
+                        <th>Nome</th>
+                        <th>Descrição</th>
+                        <th class="text-center">Usuários</th>
+                        <th class="text-center">Permissões</th>
+                        <th class="text-center">Status</th>
+                        <th class="text-center">Tipo</th>
+                        <th class="text-center" style="width: 150px;">Ações</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var perfil in Model)
+                    {
+                        <tr>
+                            <td>
+                                <strong>@perfil.Nome</strong>
+                            </td>
+                            <td class="text-muted">
+                                @(perfil.Descricao ?? "-")
+                            </td>
+                            <td class="text-center">
+                                <span class="badge bg-info">@perfil.QuantidadeUsuarios</span>
+                            </td>
+                            <td class="text-center">
+                                <span class="badge bg-secondary">@perfil.QuantidadePermissoes</span>
+                            </td>
+                            <td class="text-center">
+                                @if (perfil.Ativo)
+                                {
+                                    <span class="badge bg-success">Ativo</span>
+                                }
+                                else
+                                {
+                                    <span class="badge bg-danger">Inativo</span>
+                                }
+                            </td>
+                            <td class="text-center">
+                                @if (perfil.EhSistema)
+                                {
+                                    <span class="badge bg-warning text-dark" title="Perfil de sistema não pode ser excluído">
+                                        <i class="bi bi-lock me-1"></i>Sistema
+                                    </span>
+                                }
+                                else
+                                {
+                                    <span class="badge bg-light text-dark">Customizado</span>
+                                }
+                            </td>
+                            <td class="text-center">
+                                <div class="btn-group btn-group-sm">
+                                    <a asp-action="Edit" asp-route-id="@perfil.Id"
+                                       class="btn btn-outline-primary" title="Editar">
+                                        <i class="bi bi-pencil"></i>
+                                    </a>
+                                    @if (!perfil.EhSistema)
+                                    {
+                                        <a asp-action="Delete" asp-route-id="@perfil.Id"
+                                           class="btn btn-outline-danger" title="Excluir">
+                                            <i class="bi bi-trash"></i>
+                                        </a>
+                                    }
+                                </div>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+
+        @if (!Model.Any())
+        {
+            <div class="text-center py-5 text-muted">
+                <i class="bi bi-shield-lock fs-1 mb-3 d-block"></i>
+                <p>Nenhum perfil cadastrado</p>
+            </div>
+        }
+    </div>
+</div>

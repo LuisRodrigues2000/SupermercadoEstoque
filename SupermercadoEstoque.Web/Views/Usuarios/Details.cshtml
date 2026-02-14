@@ -1,92 +1,165 @@
 ﻿@model SupermercadoEstoque.Web.ViewModels.UsuarioListViewModel
+
 @{
     ViewData["Title"] = "Detalhes do Usuário";
 }
 
-<div class="container">
-    <div class="row justify-content-center">
-        <div class="col-md-6">
-            <div class="card shadow">
-                <div class="card-header bg-info text-white">
-                    <h5 class="mb-0">
-                        <i class="bi bi-person-circle me-2"></i>Detalhes do Usuário
+<div class="container-fluid">
+    <!-- Cabeçalho -->
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h1 class="h3 mb-0">
+                <i class="bi bi-person-badge me-2"></i>Detalhes do Usuário
+            </h1>
+            <nav aria-label="breadcrumb">
+                <ol class="breadcrumb mb-0">
+                    <li class="breadcrumb-item"><a href="@Url.Action("Index", "Home")">Dashboard</a></li>
+                    <li class="breadcrumb-item"><a href="@Url.Action("Index", "Usuarios")">Usuários</a></li>
+                    <li class="breadcrumb-item active">Detalhes</li>
+                </ol>
+            </nav>
+        </div>
+        <div>
+            <a href="@Url.Action("Edit", new { id = Model.Id })" class="btn btn-warning">
+                <i class="bi bi-pencil me-1"></i>Editar
+            </a>
+            <a href="@Url.Action("Index")" class="btn btn-outline-secondary">
+                <i class="bi bi-arrow-left me-1"></i>Voltar
+            </a>
+        </div>
+    </div>
+
+    <!-- Card de Detalhes -->
+    <div class="row">
+        <div class="col-lg-8">
+            <div class="card shadow-sm">
+                <div class="card-header bg-white">
+                    <h5 class="card-title mb-0">
+                        <i class="bi bi-info-circle me-2"></i>Informações do Usuário
                     </h5>
                 </div>
-                <div class="card-body p-4">
-                    <dl class="row">
-                        <dt class="col-sm-4">Nome</dt>
-                        <dd class="col-sm-8">@Model.Nome</dd>
+                <div class="card-body">
+                    <div class="row mb-3">
+                        <div class="col-md-3 text-muted">ID:</div>
+                        <div class="col-md-9"><strong>#@Model.Id</strong></div>
+                    </div>
 
-                        <dt class="col-sm-4">E-mail</dt>
-                        <dd class="col-sm-8">@Model.Email</dd>
+                    <div class="row mb-3">
+                        <div class="col-md-3 text-muted">Nome:</div>
+                        <div class="col-md-9"><strong>@Model.Nome</strong></div>
+                    </div>
 
-                        <dt class="col-sm-4">Perfil</dt>
-                        <dd class="col-sm-8">
-                            <span class="badge @GetPerfilBadgeClass(Model.Perfil)">@Model.Perfil</span>
-                        </dd>
+                    <div class="row mb-3">
+                        <div class="col-md-3 text-muted">E-mail:</div>
+                        <div class="col-md-9">
+                            <a href="mailto:@Model.Email">@Model.Email</a>
+                        </div>
+                    </div>
 
-                        <dt class="col-sm-4">Status</dt>
-                        <dd class="col-sm-8">
+                    <div class="row mb-3">
+                        <div class="col-md-3 text-muted">Perfil:</div>
+                        <div class="col-md-9">
+                            <span class="badge bg-info">@Model.PerfilNome</span>
+                        </div>
+                    </div>
+
+                    <div class="row mb-3">
+                        <div class="col-md-3 text-muted">Status:</div>
+                        <div class="col-md-9">
                             @if (Model.Ativo)
                             {
-                                <span class="badge bg-success">Ativo</span>
+                                <span class="badge bg-success">
+                                    <i class="bi bi-check-circle me-1"></i>Ativo
+                                </span>
                             }
                             else
                             {
-                                <span class="badge bg-danger">Inativo</span>
+                                <span class="badge bg-danger">
+                                    <i class="bi bi-x-circle me-1"></i>Inativo
+                                </span>
                             }
-                        </dd>
+                        </div>
+                    </div>
 
-                        <dt class="col-sm-4">Primeiro Acesso</dt>
-                        <dd class="col-sm-8">
+                    <div class="row mb-3">
+                        <div class="col-md-3 text-muted">Primeiro Acesso:</div>
+                        <div class="col-md-9">
                             @if (Model.PrimeiroAcesso)
                             {
-                                <span class="badge bg-warning text-dark">Pendente</span>
+                                <span class="badge bg-warning text-dark">
+                                    <i class="bi bi-exclamation-triangle me-1"></i>Pendente
+                                </span>
                             }
                             else
                             {
-                                <span class="badge bg-secondary">Realizado</span>
+                                <span class="badge bg-secondary">
+                                    <i class="bi bi-check me-1"></i>Realizado
+                                </span>
                             }
-                        </dd>
-
-                        <dt class="col-sm-4">Data de Criação</dt>
-                        <dd class="col-sm-8">@Model.DataCriacao.ToString("dd/MM/yyyy HH:mm")</dd>
-
-                        <dt class="col-sm-4">Último Acesso</dt>
-                        <dd class="col-sm-8">
-                            @(Model.UltimoAcesso?.ToString("dd/MM/yyyy HH:mm") ?? "Nunca acessou")
-                        </dd>
-                    </dl>
+                        </div>
+                    </div>
 
                     <hr />
 
-                    <div class="d-flex gap-2">
-                        <a asp-action="Edit" asp-route-id="@Model.Id" class="btn btn-primary">
-                            <i class="bi bi-pencil me-2"></i>Editar
-                        </a>
-                        <a asp-action="RedefinirSenha" asp-route-id="@Model.Id" class="btn btn-warning">
+                    <div class="row mb-3">
+                        <div class="col-md-3 text-muted">Data de Criação:</div>
+                        <div class="col-md-9">@Model.DataCriacao.ToString("dd/MM/yyyy HH:mm")</div>
+                    </div>
+
+                    <div class="row mb-3">
+                        <div class="col-md-3 text-muted">Último Acesso:</div>
+                        <div class="col-md-9">
+                            @if (Model.UltimoAcesso.HasValue)
+                            {
+                                @Model.UltimoAcesso.Value.ToString("dd/MM/yyyy HH:mm")
+                            }
+                            else
+                            {
+                                <span class="text-muted">Nunca acessou</span>
+                            }
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Ações Rápidas -->
+        <div class="col-lg-4">
+            <div class="card shadow-sm">
+                <div class="card-header bg-white">
+                    <h5 class="card-title mb-0">
+                        <i class="bi bi-lightning me-2"></i>Ações Rápidas
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <div class="d-grid gap-2">
+                        <a href="@Url.Action("RedefinirSenha", new { id = Model.Id })" class="btn btn-outline-primary">
                             <i class="bi bi-key me-2"></i>Redefinir Senha
                         </a>
-                        <a asp-action="Index" class="btn btn-outline-secondary">
-                            <i class="bi bi-arrow-left me-2"></i>Voltar
-                        </a>
+
+                        @if (Model.Ativo)
+                        {
+                            <form asp-action="ToggleStatus" asp-route-id="@Model.Id" method="post">
+                                @Html.AntiForgeryToken()
+                                <button type="submit" class="btn btn-outline-danger w-100"
+                                        onclick="return confirm('Deseja desativar este usuário?');">
+                                    <i class="bi bi-person-x me-2"></i>Desativar Usuário
+                                </button>
+                            </form>
+                        }
+                        else
+                        {
+                            <form asp-action="ToggleStatus" asp-route-id="@Model.Id" method="post">
+                                @Html.AntiForgeryToken()
+                                <button type="submit" class="btn btn-outline-success w-100"
+                                        onclick="return confirm('Deseja ativar este usuário?');">
+                                    <i class="bi bi-person-check me-2"></i>Ativar Usuário
+                                </button>
+                            </form>
+                        }
                     </div>
                 </div>
             </div>
         </div>
     </div>
 </div>
-
-@functions {
-    string GetPerfilBadgeClass(SupermercadoEstoque.Infrastructure.Models.Enums.Perfil perfil)
-    {
-        return perfil switch
-        {
-            SupermercadoEstoque.Infrastructure.Models.Enums.Perfil.Administrador => "bg-danger",
-            SupermercadoEstoque.Infrastructure.Models.Enums.Perfil.Gerente => "bg-primary",
-            SupermercadoEstoque.Infrastructure.Models.Enums.Perfil.Operador => "bg-success",
-            SupermercadoEstoque.Infrastructure.Models.Enums.Perfil.Consulta => "bg-secondary",
-            _ => "bg-secondary"
-        };
-    }
-}

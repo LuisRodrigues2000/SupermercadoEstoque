@@ -5,9 +5,7 @@ using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.EntityFrameworkCore;
 using SupermercadoEstoque.Infrastructure.Data;
 using SupermercadoEstoque.Infrastructure.Models;
-using SupermercadoEstoque.Infrastructure.Models.Enums;
 using SupermercadoEstoque.Web.Authorization;
-using SupermercadoEstoque.Web.Models.ViewModels;
 using SupermercadoEstoque.Web.ViewModels;
 
 namespace SupermercadoEstoque.Web.Controllers
@@ -32,9 +30,11 @@ namespace SupermercadoEstoque.Web.Controllers
         /// <summary>
         /// Lista todos os usuários
         /// </summary>
-        public async Task<IActionResult> Index(string? filtro, Perfil? perfil, bool? ativo)
+        public async Task<IActionResult> Index(string? filtro, int? perfilId, bool? ativo)
         {
-            var query = _context.Usuarios.AsQueryable();
+            var query = _context.Usuarios
+                .Include(u => u.Perfil)
+                .AsQueryable();
 
             // Filtro por texto (nome ou email)
             if (!string.IsNullOrWhiteSpace(filtro))
@@ -46,9 +46,9 @@ namespace SupermercadoEstoque.Web.Controllers
             }
 
             // Filtro por perfil
-            if (perfil.HasValue)
+            if (perfilId.HasValue)
             {
-                query = query.Where(u => u.Perfil == perfil.Value);
+                query = query.Where(u => u.PerfilId == perfilId.Value);
             }
 
             // Filtro por status
@@ -64,7 +64,8 @@ namespace SupermercadoEstoque.Web.Controllers
                     Id = u.Id,
                     Nome = u.Nome,
                     Email = u.Email,
-                    Perfil = u.Perfil,
+                    PerfilId = u.PerfilId,
+                    PerfilNome = u.Perfil.Nome,
                     Ativo = u.Ativo,
                     DataCriacao = u.DataCriacao,
                     UltimoAcesso = u.UltimoAcesso,
@@ -74,9 +75,9 @@ namespace SupermercadoEstoque.Web.Controllers
 
             // Manter filtros na view
             ViewBag.Filtro = filtro;
-            ViewBag.PerfilSelecionado = perfil;
+            ViewBag.PerfilIdSelecionado = perfilId;
             ViewBag.AtivoSelecionado = ativo;
-            ViewBag.Perfis = GetPerfisSelectList(perfil);
+            ViewBag.Perfis = await GetPerfisSelectListAsync(perfilId);
 
             return View(usuarios);
         }
@@ -84,9 +85,9 @@ namespace SupermercadoEstoque.Web.Controllers
         /// <summary>
         /// Exibe o formulário de criação
         /// </summary>
-        public IActionResult Create()
+        public async Task<IActionResult> Create()
         {
-            ViewBag.Perfis = GetPerfisSelectList();
+            ViewBag.Perfis = await GetPerfisSelectListAsync();
             return View(new CriarUsuarioViewModel());
         }
 
@@ -99,7 +100,7 @@ namespace SupermercadoEstoque.Web.Controllers
         {
             if (!ModelState.IsValid)
             {
-                ViewBag.Perfis = GetPerfisSelectList(model.Perfil);
+                ViewBag.Perfis = await GetPerfisSelectListAsync(model.PerfilId);
                 return View(model);
             }
 
@@ -110,7 +111,16 @@ namespace SupermercadoEstoque.Web.Controllers
             if (emailExiste)
             {
                 ModelState.AddModelError("Email", "Este e-mail já está cadastrado.");
-                ViewBag.Perfis = GetPerfisSelectList(model.Perfil);
+                ViewBag.Perfis = await GetPerfisSelectListAsync(model.PerfilId);
+                return View(model);
+            }
+
+            // Verifica se o perfil existe
+            var perfilExiste = await _context.Perfis.AnyAsync(p => p.Id == model.PerfilId && p.Ativo);
+            if (!perfilExiste)
+            {
+                ModelState.AddModelError("PerfilId", "Perfil inválido.");
+                ViewBag.Perfis = await GetPerfisSelectListAsync(model.PerfilId);
                 return View(model);
             }
 
@@ -121,7 +131,7 @@ namespace SupermercadoEstoque.Web.Controllers
                     Nome = model.Nome.Trim(),
                     Email = model.Email.Trim().ToLower(),
                     SenhaHash = BCrypt.Net.BCrypt.HashPassword(model.Senha),
-                    Perfil = model.Perfil,
+                    PerfilId = model.PerfilId,
                     Ativo = model.Ativo,
                     DataCriacao = DateTime.Now,
                     PrimeiroAcesso = true // Sempre força troca de senha no primeiro login
@@ -142,7 +152,7 @@ namespace SupermercadoEstoque.Web.Controllers
             {
                 _logger.LogError(ex, "Erro ao criar usuário {Email}.", model.Email);
                 ModelState.AddModelError(string.Empty, "Ocorreu um erro ao criar o usuário. Tente novamente.");
-                ViewBag.Perfis = GetPerfisSelectList(model.Perfil);
+                ViewBag.Perfis = await GetPerfisSelectListAsync(model.PerfilId);
                 return View(model);
             }
         }
@@ -152,7 +162,9 @@ namespace SupermercadoEstoque.Web.Controllers
         /// </summary>
         public async Task<IActionResult> Edit(int id)
         {
-            var usuario = await _context.Usuarios.FindAsync(id);
+            var usuario = await _context.Usuarios
+                .Include(u => u.Perfil)
+                .FirstOrDefaultAsync(u => u.Id == id);
 
             if (usuario == null)
             {
@@ -165,13 +177,13 @@ namespace SupermercadoEstoque.Web.Controllers
                 Id = usuario.Id,
                 Nome = usuario.Nome,
                 Email = usuario.Email,
-                Perfil = usuario.Perfil,
+                PerfilId = usuario.PerfilId,
                 Ativo = usuario.Ativo,
                 DataCriacao = usuario.DataCriacao,
                 UltimoAcesso = usuario.UltimoAcesso
             };
 
-            ViewBag.Perfis = GetPerfisSelectList(usuario.Perfil);
+            ViewBag.Perfis = await GetPerfisSelectListAsync(usuario.PerfilId);
             return View(model);
         }
 
@@ -190,7 +202,7 @@ namespace SupermercadoEstoque.Web.Controllers
 
             if (!ModelState.IsValid)
             {
-                ViewBag.Perfis = GetPerfisSelectList(model.Perfil);
+                ViewBag.Perfis = await GetPerfisSelectListAsync(model.PerfilId);
                 return View(model);
             }
 
@@ -202,20 +214,26 @@ namespace SupermercadoEstoque.Web.Controllers
                 return RedirectToAction(nameof(Index));
             }
 
+            // Busca o perfil Administrador para validações
+            var perfilAdmin = await _context.Perfis.FirstOrDefaultAsync(p => p.Nome == "Administrador");
+
             // Verifica se está tentando desativar o próprio usuário
             var usuarioLogadoId = int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
             if (usuario.Id == usuarioLogadoId && !model.Ativo)
             {
                 ModelState.AddModelError("Ativo", "Você não pode desativar seu próprio usuário.");
-                ViewBag.Perfis = GetPerfisSelectList(model.Perfil);
+                ViewBag.Perfis = await GetPerfisSelectListAsync(model.PerfilId);
                 return View(model);
             }
 
-            // Verifica se está tentando rebaixar o próprio perfil
-            if (usuario.Id == usuarioLogadoId && model.Perfil != Perfil.Administrador)
+            // Verifica se está tentando rebaixar o próprio perfil de Administrador
+            if (usuario.Id == usuarioLogadoId &&
+                perfilAdmin != null &&
+                usuario.PerfilId == perfilAdmin.Id &&
+                model.PerfilId != perfilAdmin.Id)
             {
-                ModelState.AddModelError("Perfil", "Você não pode alterar seu próprio perfil de Administrador.");
-                ViewBag.Perfis = GetPerfisSelectList(model.Perfil);
+                ModelState.AddModelError("PerfilId", "Você não pode alterar seu próprio perfil de Administrador.");
+                ViewBag.Perfis = await GetPerfisSelectListAsync(model.PerfilId);
                 return View(model);
             }
 
@@ -226,7 +244,7 @@ namespace SupermercadoEstoque.Web.Controllers
             if (emailExiste)
             {
                 ModelState.AddModelError("Email", "Este e-mail já está cadastrado para outro usuário.");
-                ViewBag.Perfis = GetPerfisSelectList(model.Perfil);
+                ViewBag.Perfis = await GetPerfisSelectListAsync(model.PerfilId);
                 return View(model);
             }
 
@@ -234,7 +252,7 @@ namespace SupermercadoEstoque.Web.Controllers
             {
                 usuario.Nome = model.Nome.Trim();
                 usuario.Email = model.Email.Trim().ToLower();
-                usuario.Perfil = model.Perfil;
+                usuario.PerfilId = model.PerfilId;
                 usuario.Ativo = model.Ativo;
                 usuario.DataAtualizacao = DateTime.Now;
 
@@ -252,7 +270,7 @@ namespace SupermercadoEstoque.Web.Controllers
             {
                 _logger.LogError(ex, "Erro ao editar usuário {Id}.", id);
                 ModelState.AddModelError(string.Empty, "Ocorreu um erro ao atualizar o usuário. Tente novamente.");
-                ViewBag.Perfis = GetPerfisSelectList(model.Perfil);
+                ViewBag.Perfis = await GetPerfisSelectListAsync(model.PerfilId);
                 return View(model);
             }
         }
@@ -263,6 +281,7 @@ namespace SupermercadoEstoque.Web.Controllers
         public async Task<IActionResult> Details(int id)
         {
             var usuario = await _context.Usuarios
+                .Include(u => u.Perfil)
                 .AsNoTracking()
                 .FirstOrDefaultAsync(u => u.Id == id);
 
@@ -277,7 +296,8 @@ namespace SupermercadoEstoque.Web.Controllers
                 Id = usuario.Id,
                 Nome = usuario.Nome,
                 Email = usuario.Email,
-                Perfil = usuario.Perfil,
+                PerfilId = usuario.PerfilId,
+                PerfilNome = usuario.Perfil.Nome,
                 Ativo = usuario.Ativo,
                 DataCriacao = usuario.DataCriacao,
                 UltimoAcesso = usuario.UltimoAcesso,
@@ -406,15 +426,17 @@ namespace SupermercadoEstoque.Web.Controllers
         }
 
         /// <summary>
-        /// Retorna a lista de perfis para o dropdown
+        /// Retorna a lista de perfis ativos para o dropdown
         /// </summary>
-        private SelectList GetPerfisSelectList(Perfil? selecionado = null)
+        private async Task<SelectList> GetPerfisSelectListAsync(int? selecionado = null)
         {
-            var perfis = Enum.GetValues<Perfil>()
-                .Select(p => new { Value = (int)p, Text = p.ToString() })
-                .ToList();
+            var perfis = await _context.Perfis
+                .Where(p => p.Ativo)
+                .OrderBy(p => p.Nome)
+                .Select(p => new { p.Id, p.Nome })
+                .ToListAsync();
 
-            return new SelectList(perfis, "Value", "Text", selecionado.HasValue ? (int)selecionado.Value : null);
+            return new SelectList(perfis, "Id", "Nome", selecionado);
         }
     }
 }

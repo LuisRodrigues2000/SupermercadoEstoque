@@ -1,5 +1,4 @@
 ﻿using System.ComponentModel.DataAnnotations;
-using SupermercadoEstoque.Infrastructure.Models.Enums;
 
 namespace SupermercadoEstoque.Web.ViewModels
 {
@@ -33,7 +32,12 @@ namespace SupermercadoEstoque.Web.ViewModels
 
         [Required(ErrorMessage = "Selecione um Perfil.")]
         [Display(Name = "Perfil")]
-        public Perfil Perfil { get; set; }
+        public int PerfilId { get; set; }
+
+        /// <summary>
+        /// Nome do perfil (para exibição)
+        /// </summary>
+        public string? PerfilNome { get; set; }
 
         [Display(Name = "Usuário Ativo")]
         public bool Ativo { get; set; } = true;
@@ -49,15 +53,16 @@ namespace SupermercadoEstoque.Web.ViewModels
         public int Id { get; set; }
         public string Nome { get; set; } = string.Empty;
         public string Email { get; set; } = string.Empty;
-        public Perfil Perfil { get; set; }
+        public int PerfilId { get; set; }
+        public string PerfilNome { get; set; } = string.Empty;
         public bool Ativo { get; set; }
         public DateTime DataCriacao { get; set; }
         public DateTime? UltimoAcesso { get; set; }
-        public bool PrimeiroAcesso { get; set; } // Adicione esta propriedade
+        public bool PrimeiroAcesso { get; set; }
     }
 
     /// <summary>
-    /// ViewModel para criação de usuário (formulário completo)
+    /// ViewModel para criação de usuário
     /// </summary>
     public class CriarUsuarioViewModel
     {
@@ -88,7 +93,7 @@ namespace SupermercadoEstoque.Web.ViewModels
 
         [Required(ErrorMessage = "O perfil é obrigatório.")]
         [Display(Name = "Perfil de Acesso")]
-        public Perfil Perfil { get; set; }
+        public int PerfilId { get; set; }
 
         [Display(Name = "Usuário Ativo")]
         public bool Ativo { get; set; } = true;
@@ -114,7 +119,7 @@ namespace SupermercadoEstoque.Web.ViewModels
 
         [Required(ErrorMessage = "O perfil é obrigatório.")]
         [Display(Name = "Perfil de Acesso")]
-        public Perfil Perfil { get; set; }
+        public int PerfilId { get; set; }
 
         [Display(Name = "Usuário Ativo")]
         public bool Ativo { get; set; }

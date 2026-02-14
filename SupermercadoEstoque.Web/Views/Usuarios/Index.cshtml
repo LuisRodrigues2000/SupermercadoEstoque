@@ -1,23 +1,33 @@
 ﻿@model IEnumerable<SupermercadoEstoque.Web.ViewModels.UsuarioListViewModel>
+
 @{
     ViewData["Title"] = "Gestão de Usuários";
+    var perfis = ViewBag.Perfis as SelectList;
+    var filtro = ViewBag.Filtro as string ?? "";
+    var perfilIdSelecionado = ViewBag.PerfilIdSelecionado as int?;
+    var ativoSelecionado = ViewBag.AtivoSelecionado as bool?;
 }
 
 <div class="container-fluid">
-    <!-- Cabeçalho -->
+    <!-- Cabeçalho da Página -->
     <div class="d-flex justify-content-between align-items-center mb-4">
         <div>
             <h1 class="h3 mb-0">
                 <i class="bi bi-people me-2"></i>Gestão de Usuários
             </h1>
-            <p class="text-muted mb-0">Gerencie os usuários do sistema</p>
+            <nav aria-label="breadcrumb">
+                <ol class="breadcrumb mb-0">
+                    <li class="breadcrumb-item"><a href="@Url.Action("Index", "Home")">Dashboard</a></li>
+                    <li class="breadcrumb-item active">Usuários</li>
+                </ol>
+            </nav>
         </div>
-        <a asp-action="Create" class="btn btn-primary">
-            <i class="bi bi-person-plus me-2"></i>Novo Usuário
+        <a href="@Url.Action("Create")" class="btn btn-primary">
+            <i class="bi bi-person-plus me-1"></i>Novo Usuário
         </a>
     </div>
 
-    <!-- Mensagens -->
+    <!-- Mensagens de Feedback -->
     @if (TempData["Sucesso"] != null)
     {
         <div class="alert alert-success alert-dismissible fade show" role="alert">
@@ -33,228 +43,197 @@
         </div>
     }
 
-    <!-- Filtros -->
-    <div class="card mb-4">
+    <!-- Card de Filtros -->
+    <div class="card shadow-sm mb-4">
+        <div class="card-header bg-white py-3">
+            <h5 class="mb-0">
+                <i class="bi bi-funnel me-2"></i>Filtros
+            </h5>
+        </div>
         <div class="card-body">
-            <form method="get" class="row g-3">
-                <div class="col-md-4">
-                    <label class="form-label">Buscar</label>
-                    <input type="text" name="filtro" value="@ViewBag.Filtro"
-                           class="form-control" placeholder="Nome ou e-mail..." />
-                </div>
-                <div class="col-md-3">
-                    <label class="form-label">Perfil</label>
-                    <select name="perfil" class="form-select" asp-items="@ViewBag.Perfis">
-                        <option value="">Todos</option>
-                    </select>
-                </div>
-                <div class="col-md-3">
-                    <label class="form-label">Status</label>
-                    <select name="ativo" class="form-select">
-                        <option value="">Todos</option>
-                        <option value="true" selected="@(ViewBag.AtivoSelecionado == true)">Ativos</option>
-                        <option value="false" selected="@(ViewBag.AtivoSelecionado == false)">Inativos</option>
-                    </select>
-                </div>
-                <div class="col-md-2 d-flex align-items-end gap-2">
-                    <button type="submit" class="btn btn-outline-primary">
-                        <i class="bi bi-search"></i>
-                    </button>
-                    <a asp-action="Index" class="btn btn-outline-secondary">
-                        <i class="bi bi-x-lg"></i>
-                    </a>
+            <form method="get" asp-action="Index">
+                <div class="row g-3 align-items-end">
+                    <div class="col-md-4">
+                        <label class="form-label">
+                            <i class="bi bi-search me-1"></i>Buscar
+                        </label>
+                        <input type="text" name="filtro" class="form-control"
+                               placeholder="Nome ou e-mail do usuário..."
+                               value="@filtro">
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label">
+                            <i class="bi bi-shield-lock me-1"></i>Perfil
+                        </label>
+                        <select name="perfilId" class="form-select" asp-items="@perfis">
+                            <option value="">Todos os perfis</option>
+                        </select>
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label">
+                            <i class="bi bi-toggle-on me-1"></i>Status
+                        </label>
+                        <select name="ativo" class="form-select">
+                            <option value="" selected="@(!ativoSelecionado.HasValue)">Todos</option>
+                            <option value="true" selected="@(ativoSelecionado == true)">Ativos</option>
+                            <option value="false" selected="@(ativoSelecionado == false)">Inativos</option>
+                        </select>
+                    </div>
+                    <div class="col-md-2">
+                        <div class="d-flex gap-2">
+                            <button type="submit" class="btn btn-primary flex-grow-1">
+                                <i class="bi bi-search me-1"></i>Filtrar
+                            </button>
+                            <a href="@Url.Action("Index")" class="btn btn-outline-secondary" title="Limpar filtros">
+                                <i class="bi bi-x-lg"></i>
+                            </a>
+                        </div>
+                    </div>
                 </div>
             </form>
         </div>
     </div>
 
-    <!-- Tabela -->
-    <div class="card">
-        <div class="card-body p-0">
-            <div class="table-responsive">
-                <table class="table table-hover mb-0">
-                    <thead class="table-light">
-                        <tr>
-                            <th>Nome</th>
-                            <th>E-mail</th>
-                            <th>Perfil</th>
-                            <th class="text-center">Status</th>
-                            <th>Último Acesso</th>
-                            <th class="text-center" style="width: 180px;">Ações</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        @if (!Model.Any())
-                        {
-                            <tr>
-                                <td colspan="6" class="text-center py-4 text-muted">
-                                    <i class="bi bi-inbox fs-1 d-block mb-2"></i>
-                                    Nenhum usuário encontrado.
-                                </td>
-                            </tr>
-                        }
-                        @foreach (var usuario in Model)
-                        {
-                            <tr class="@(!usuario.Ativo ? "table-secondary" : "")">
-                                <td>
-                                    <div class="d-flex align-items-center">
-                                        <div class="avatar-circle me-2 @GetAvatarClass(usuario.Perfil)">
-                                            @usuario.Nome[0].ToString().ToUpper()
-                                        </div>
-                                        <div>
-                                            <strong>@usuario.Nome</strong>
-                                            @if (usuario.PrimeiroAcesso)
-                                            {
-                                                <span class="badge bg-warning text-dark ms-1" title="Aguardando primeiro acesso">
-                                                    <i class="bi bi-exclamation-circle"></i>
-                                                </span>
-                                            }
-                                        </div>
-                                    </div>
-                                </td>
-                                <td>@usuario.Email</td>
-                                <td>
-                                    <span class="badge @GetPerfilBadgeClass(usuario.Perfil)">
-                                        @usuario.Perfil
-                                    </span>
-                                </td>
-                                <td class="text-center">
-                                    <div class="form-check form-switch d-inline-block">
-                                        <input class="form-check-input" type="checkbox" role="switch"
-                                               id="status-@usuario.Id"
-                                               @(usuario.Ativo ? "checked" : "")
-                                               onchange="alternarStatus(@usuario.Id, this)" />
-                                    </div>
-                                </td>
-                                <td>
-                                    @if (usuario.UltimoAcesso.HasValue)
-                                    {
-                                        @usuario.UltimoAcesso.Value.ToString("dd/MM/yyyy HH:mm")
-                                    }
-                                    else
-                                    {
-                                        <span class="text-muted">Nunca acessou</span>
-                                    }
-                                </td>
-                                <td class="text-center">
-                                    <div class="btn-group btn-group-sm">
-                                        <a asp-action="Details" asp-route-id="@usuario.Id"
-                                           class="btn btn-outline-info" title="Detalhes">
-                                            <i class="bi bi-eye"></i>
-                                        </a>
-                                        <a asp-action="Edit" asp-route-id="@usuario.Id"
-                                           class="btn btn-outline-primary" title="Editar">
-                                            <i class="bi bi-pencil"></i>
-                                        </a>
-                                        <a asp-action="RedefinirSenha" asp-route-id="@usuario.Id"
-                                           class="btn btn-outline-warning" title="Redefinir Senha">
-                                            <i class="bi bi-key"></i>
-                                        </a>
-                                    </div>
-                                </td>
-                            </tr>
-                        }
-                    </tbody>
-                </table>
+    <!-- Card da Tabela -->
+    <div class="card shadow-sm">
+        <div class="card-header bg-white py-3">
+            <div class="row align-items-center">
+                <div class="col">
+                    <h5 class="mb-0">
+                        <i class="bi bi-list-ul me-2"></i>Lista de Usuários
+                        <span class="badge bg-secondary ms-2">@Model.Count()</span>
+                    </h5>
+                </div>
+                <div class="col-auto">
+                    <div class="input-group input-group-sm" style="width: 250px;">
+                        <span class="input-group-text"><i class="bi bi-search"></i></span>
+                        <input type="text" id="searchInput" class="form-control" placeholder="Busca rápida...">
+                    </div>
+                </div>
             </div>
         </div>
-        <div class="card-footer text-muted">
-            <small>Total: @Model.Count() usuário(s)</small>
+
+        <div class="card-body p-0">
+            @if (Model.Any())
+            {
+                <div class="table-responsive">
+                    <table class="table table-hover mb-0" id="tabelaUsuarios">
+                        <thead class="table-light">
+                            <tr>
+                                <th style="width: 60px;">#</th>
+                                <th>Nome</th>
+                                <th>E-mail</th>
+                                <th style="width: 120px;">Perfil</th>
+                                <th style="width: 100px;">Status</th>
+                                <th style="width: 140px;">Último Acesso</th>
+                                <th style="width: 150px;" class="text-center">Ações</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var usuario in Model)
+                            {
+                                <tr>
+                                    <td class="align-middle">
+                                        <span class="text-muted">#@usuario.Id</span>
+                                    </td>
+                                    <td class="align-middle">
+                                        <div class="d-flex align-items-center">
+                                            <div class="rounded-circle bg-primary text-white d-flex align-items-center justify-content-center me-2"
+                                                 style="width: 36px; height: 36px; font-size: 0.875rem;">
+                                                @usuario.Nome.Substring(0, 1).ToUpper()
+                                            </div>
+                                            <div>
+                                                <strong>@usuario.Nome</strong>
+                                                @if (usuario.PrimeiroAcesso)
+                                                {
+                                                    <span class="badge bg-warning text-dark ms-1" title="Primeiro acesso pendente">
+                                                        <i class="bi bi-exclamation-triangle"></i>
+                                                    </span>
+                                                }
+                                            </div>
+                                        </div>
+                                    </td>
+                                    <td class="align-middle">@usuario.Email</td>
+                                    <td class="align-middle">
+                                        <span class="badge bg-info">@usuario.PerfilNome</span>
+                                    </td>
+                                    <td class="align-middle">
+                                        @if (usuario.Ativo)
+                                        {
+                                            <span class="badge bg-success">
+                                                <i class="bi bi-check-circle me-1"></i>Ativo
+                                            </span>
+                                        }
+                                        else
+                                        {
+                                            <span class="badge bg-danger">
+                                                <i class="bi bi-x-circle me-1"></i>Inativo
+                                            </span>
+                                        }
+                                    </td>
+                                    <td class="align-middle">
+                                        @if (usuario.UltimoAcesso.HasValue)
+                                        {
+                                            <small>@usuario.UltimoAcesso.Value.ToString("dd/MM/yy HH:mm")</small>
+                                        }
+                                        else
+                                        {
+                                            <small class="text-muted">Nunca acessou</small>
+                                        }
+                                    </td>
+                                    <td class="align-middle text-center">
+                                        <div class="btn-group btn-group-sm">
+                                            <a href="@Url.Action("Details", new { id = usuario.Id })"
+                                               class="btn btn-outline-info" title="Detalhes">
+                                                <i class="bi bi-eye"></i>
+                                            </a>
+                                            <a href="@Url.Action("Edit", new { id = usuario.Id })"
+                                               class="btn btn-outline-warning" title="Editar">
+                                                <i class="bi bi-pencil"></i>
+                                            </a>
+                                            <a href="@Url.Action("RedefinirSenha", new { id = usuario.Id })"
+                                               class="btn btn-outline-secondary" title="Redefinir Senha">
+                                                <i class="bi bi-key"></i>
+                                            </a>
+                                        </div>
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            }
+            else
+            {
+                <div class="text-center py-5">
+                    <i class="bi bi-people display-4 text-muted"></i>
+                    <p class="text-muted mt-2">Nenhum usuário encontrado.</p>
+                    @if (!string.IsNullOrEmpty(filtro) || perfilIdSelecionado.HasValue || ativoSelecionado.HasValue)
+                    {
+                        <a href="@Url.Action("Index")" class="btn btn-outline-secondary me-2">
+                            <i class="bi bi-x-lg me-1"></i>Limpar Filtros
+                        </a>
+                    }
+                    <a href="@Url.Action("Create")" class="btn btn-primary">
+                        <i class="bi bi-person-plus me-1"></i>Cadastrar Usuário
+                    </a>
+                </div>
+            }
         </div>
     </div>
 </div>
 
-<style>
-    .avatar-circle {
-        width: 36px;
-        height: 36px;
-        border-radius: 50%;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        font-weight: bold;
-        color: white;
-    }
-
-    .avatar-admin {
-        background-color: #dc3545;
-    }
-
-    .avatar-gerente {
-        background-color: #0d6efd;
-    }
-
-    .avatar-operador {
-        background-color: #198754;
-    }
-
-    .avatar-consulta {
-        background-color: #6c757d;
-    }
-</style>
-
 @section Scripts {
     <script>
-        function alternarStatus(id, checkbox) {
-            const token = document.querySelector('input[name="__RequestVerificationToken"]')?.value
-                || '@Html.AntiForgeryToken()'.match(/value="([^"]+)"/)?.[1];
+        // Busca rápida na tabela (client-side)
+        document.getElementById('searchInput').addEventListener('keyup', function () {
+            const filter = this.value.toLowerCase();
+            const rows = document.querySelectorAll('#tabelaUsuarios tbody tr');
 
-            fetch('@Url.Action("AlternarStatus")', {
-                method: 'POST',
-                headers: {
-                    'Content-Type': 'application/x-www-form-urlencoded',
-                    'RequestVerificationToken': document.querySelector('input[name="__RequestVerificationToken"]').value
-                },
-                body: `id=${id}`
-            })
-            .then(response => response.json())
-            .then(data => {
-                if (data.success) {
-                    // Atualiza a linha da tabela
-                    const row = checkbox.closest('tr');
-                    if (data.ativo) {
-                        row.classList.remove('table-secondary');
-                    } else {
-                        row.classList.add('table-secondary');
-                    }
-                    // Toast de sucesso (opcional)
-                    alert(data.message);
-                } else {
-                    // Reverte o checkbox
-                    checkbox.checked = !checkbox.checked;
-                    alert(data.message);
-                }
-            })
-            .catch(error => {
-                checkbox.checked = !checkbox.checked;
-                alert('Erro ao alterar status do usuário.');
+            rows.forEach(row => {
+                const text = row.textContent.toLowerCase();
+                row.style.display = text.includes(filter) ? '' : 'none';
             });
-        }
+        });
     </script>
-}
-
-@functions {
-    string GetPerfilBadgeClass(SupermercadoEstoque.Infrastructure.Models.Enums.Perfil perfil)
-    {
-        return perfil switch
-        {
-            SupermercadoEstoque.Infrastructure.Models.Enums.Perfil.Administrador => "bg-danger",
-            SupermercadoEstoque.Infrastructure.Models.Enums.Perfil.Gerente => "bg-primary",
-            SupermercadoEstoque.Infrastructure.Models.Enums.Perfil.Operador => "bg-success",
-            SupermercadoEstoque.Infrastructure.Models.Enums.Perfil.Consulta => "bg-secondary",
-            _ => "bg-secondary"
-        };
-    }
-
-    string GetAvatarClass(SupermercadoEstoque.Infrastructure.Models.Enums.Perfil perfil)
-    {
-        return perfil switch
-        {
-            SupermercadoEstoque.Infrastructure.Models.Enums.Perfil.Administrador => "avatar-admin",
-            SupermercadoEstoque.Infrastructure.Models.Enums.Perfil.Gerente => "avatar-gerente",
-            SupermercadoEstoque.Infrastructure.Models.Enums.Perfil.Operador => "avatar-operador",
-            SupermercadoEstoque.Infrastructure.Models.Enums.Perfil.Consulta => "avatar-consulta",
-            _ => "avatar-consulta"
-        };
-    }
 }

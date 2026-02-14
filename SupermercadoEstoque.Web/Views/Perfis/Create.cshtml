@@ -1,0 +1,89 @@
+﻿@model SupermercadoEstoque.Web.ViewModels.Perfis.PerfilFormViewModel
+
+@{
+    ViewData["Title"] = "Novo Perfil";
+}
+
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h1 class="h3 mb-0">
+        <i class="bi bi-plus-lg me-2"></i>Novo Perfil
+    </h1>
+    <a asp-action="Index" class="btn btn-outline-secondary">
+        <i class="bi bi-arrow-left me-1"></i> Voltar
+    </a>
+</div>
+
+<div class="card shadow-sm">
+    <div class="card-body">
+        <form asp-action="Create" method="post">
+            @await Html.PartialAsync("_Form", Model)
+
+            <hr class="my-4">
+
+            <div class="d-flex justify-content-end gap-2">
+                <a asp-action="Index" class="btn btn-outline-secondary">Cancelar</a>
+                <button type="submit" class="btn btn-primary">
+                    <i class="bi bi-check-lg me-1"></i> Salvar Perfil
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+@section Scripts {
+    @{
+        await Html.RenderPartialAsync("_ValidationScriptsPartial");
+    }
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            function atualizarCheckboxModulo(modulo) {
+                const permissoes = document.querySelectorAll('.permissao-checkbox[data-modulo="' + modulo + '"]');
+                const moduloCheckbox = document.querySelector('.modulo-checkbox[data-modulo="' + modulo + '"]');
+
+                if (!moduloCheckbox || permissoes.length === 0) return;
+
+                const todasMarcadas = Array.from(permissoes).every(p => p.checked);
+                const algumaMarcada = Array.from(permissoes).some(p => p.checked);
+
+                moduloCheckbox.checked = todasMarcadas;
+                moduloCheckbox.indeterminate = algumaMarcada && !todasMarcadas;
+            }
+
+            document.querySelectorAll('.modulo-checkbox').forEach(function(cb) {
+                atualizarCheckboxModulo(cb.getAttribute('data-modulo'));
+            });
+
+            document.querySelectorAll('.modulo-checkbox').forEach(function(cb) {
+                cb.addEventListener('change', function() {
+                    const modulo = this.getAttribute('data-modulo');
+                    const checked = this.checked;
+                    document.querySelectorAll('.permissao-checkbox[data-modulo="' + modulo + '"]')
+                        .forEach(function(p) { p.checked = checked; });
+                });
+            });
+
+            document.querySelectorAll('.permissao-checkbox').forEach(function(cb) {
+                cb.addEventListener('change', function() {
+                    atualizarCheckboxModulo(this.getAttribute('data-modulo'));
+                });
+            });
+
+            document.getElementById('btnSelecionarTodas').addEventListener('click', function() {
+                document.querySelectorAll('.permissao-checkbox').forEach(function(cb) { cb.checked = true; });
+                document.querySelectorAll('.modulo-checkbox').forEach(function(cb) {
+                    cb.checked = true;
+                    cb.indeterminate = false;
+                });
+            });
+
+            document.getElementById('btnLimparSelecao').addEventListener('click', function() {
+                document.querySelectorAll('.permissao-checkbox').forEach(function(cb) { cb.checked = false; });
+                document.querySelectorAll('.modulo-checkbox').forEach(function(cb) {
+                    cb.checked = false;
+                    cb.indeterminate = false;
+                });
+            });
+        });
+    </script>
+}

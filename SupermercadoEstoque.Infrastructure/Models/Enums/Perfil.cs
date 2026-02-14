@@ -1,34 +1,53 @@
 ﻿using System.ComponentModel.DataAnnotations;
+using System.ComponentModel.DataAnnotations.Schema;
 
-namespace SupermercadoEstoque.Infrastructure.Models.Enums
+namespace SupermercadoEstoque.Infrastructure.Models
 {
     /// <summary>
-    /// Perfis de usuário do sistema com suas respectivas permissões
+    /// Representa um perfil de acesso do sistema
     /// </summary>
-    public enum Perfil
+    [Table("Perfis")]
+    public class Perfil
     {
-        /// <summary>
-        /// Acesso total ao sistema - Dono, TI, Gerente Geral
-        /// </summary>
-        [Display(Name = "Administrador")]
-        Administrador = 1,
+        [Key]
+        public int Id { get; set; }
 
         /// <summary>
-        /// Gestão completa de estoque e relatórios - Gerente de loja, Supervisor
+        /// Nome do perfil
         /// </summary>
-        [Display(Name = "Gerente")]
-        Gerente = 2,
+        [Required]
+        [StringLength(50)]
+        public string Nome { get; set; } = string.Empty;
 
         /// <summary>
-        /// Operações do dia-a-dia - Estoquista, Repositor
+        /// Descrição do perfil
         /// </summary>
-        [Display(Name = "Operador")]
-        Operador = 3,
+        [StringLength(255)]
+        public string? Descricao { get; set; }
 
         /// <summary>
-        /// Apenas visualização - Auditoria, Contabilidade
+        /// Indica se o perfil está ativo
         /// </summary>
-        [Display(Name = "Consulta")]
-        Consulta = 4
+        public bool Ativo { get; set; } = true;
+
+        /// <summary>
+        /// Indica se é um perfil do sistema (não pode ser excluído)
+        /// </summary>
+        public bool EhSistema { get; set; } = false;
+
+        /// <summary>
+        /// Data de criação
+        /// </summary>
+        public DateTime DataCriacao { get; set; } = DateTime.Now;
+
+        /// <summary>
+        /// Usuários com este perfil
+        /// </summary>
+        public virtual ICollection<Usuario> Usuarios { get; set; } = new List<Usuario>();
+
+        /// <summary>
+        /// Permissões deste perfil
+        /// </summary>
+        public virtual ICollection<PerfilPermissao> PerfilPermissoes { get; set; } = new List<PerfilPermissao>();
     }
 }

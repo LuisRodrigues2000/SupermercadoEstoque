@@ -16,6 +16,9 @@ namespace SupermercadoEstoque.Infrastructure.Data
         public DbSet<Produto> Produtos { get; set; } = null!;
         public DbSet<MovimentacaoEstoque> MovimentacoesEstoque { get; set; } = null!;
         public DbSet<Usuario> Usuarios { get; set; } = null!;
+        public DbSet<Perfil> Perfis { get; set; } = null!;
+        public DbSet<Permissao> Permissoes { get; set; } = null!;
+        public DbSet<PerfilPermissao> PerfilPermissoes { get; set; } = null!;
 
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
@@ -30,10 +33,8 @@ namespace SupermercadoEstoque.Infrastructure.Data
                 entity.HasKey(p => p.Id);
                 entity.HasIndex(p => p.Codigo).IsUnique();
 
-                // Configurar precisão decimal
                 entity.Property(p => p.PrecoVenda).HasPrecision(18, 2);
                 entity.Property(p => p.PrecoCusto).HasPrecision(18, 2);
-                //entity.Property(p => p.PrecoUnitario).HasPrecision(18, 2);
 
                 entity.ToTable("Produtos");
             });
@@ -45,20 +46,17 @@ namespace SupermercadoEstoque.Infrastructure.Data
             {
                 entity.HasKey(m => m.Id);
 
-                // Relacionamento com Produto
                 entity.HasOne(m => m.Produto)
                       .WithMany(p => p.MovimentacoesEstoque)
                       .HasForeignKey(m => m.ProdutoId)
                       .OnDelete(DeleteBehavior.Restrict);
 
-                // Relacionamento com Usuario
                 entity.HasOne(m => m.Usuario)
                       .WithMany(u => u.MovimentacoesEstoque)
                       .HasForeignKey(m => m.UsuarioId)
                       .OnDelete(DeleteBehavior.SetNull)
                       .IsRequired(false);
 
-                // Configurar precisão decimal
                 entity.Property(m => m.Quantidade).HasPrecision(18, 3);
                 entity.Property(m => m.PrecoUnitario).HasPrecision(18, 2);
 
@@ -71,16 +69,196 @@ namespace SupermercadoEstoque.Infrastructure.Data
             modelBuilder.Entity<Usuario>(entity =>
             {
                 entity.HasKey(u => u.Id);
-
-                // Email deve ser único
                 entity.HasIndex(u => u.Email).IsUnique();
 
-                // Converter Enum Perfil para inteiro no banco
-                entity.Property(u => u.Perfil)
-                      .HasConversion<int>();
+                // Relacionamento com Perfil
+                entity.HasOne(u => u.Perfil)
+                      .WithMany(p => p.Usuarios)
+                      .HasForeignKey(u => u.PerfilId)
+                      .OnDelete(DeleteBehavior.Restrict);
 
                 entity.ToTable("Usuarios");
             });
+
+            // ================================
+            // CONFIGURAÇÃO PERFIL
+            // ================================
+            modelBuilder.Entity<Perfil>(entity =>
+            {
+                entity.HasKey(p => p.Id);
+                entity.HasIndex(p => p.Nome).IsUnique();
+
+                entity.ToTable("Perfis");
+            });
+
+            // ================================
+            // CONFIGURAÇÃO PERMISSÃO
+            // ================================
+            modelBuilder.Entity<Permissao>(entity =>
+            {
+                entity.HasKey(p => p.Id);
+                entity.HasIndex(p => p.Codigo).IsUnique();
+
+                entity.ToTable("Permissoes");
+            });
+
+            // ================================
+            // CONFIGURAÇÃO PERFIL-PERMISSÃO (N:N)
+            // ================================
+            modelBuilder.Entity<PerfilPermissao>(entity =>
+            {
+                entity.HasKey(pp => new { pp.PerfilId, pp.PermissaoId });
+
+                entity.HasOne(pp => pp.Perfil)
+                      .WithMany(p => p.PerfilPermissoes)
+                      .HasForeignKey(pp => pp.PerfilId)
+                      .OnDelete(DeleteBehavior.Cascade);
+
+                entity.HasOne(pp => pp.Permissao)
+                      .WithMany(p => p.PerfilPermissoes)
+                      .HasForeignKey(pp => pp.PermissaoId)
+                      .OnDelete(DeleteBehavior.Cascade);
+
+                entity.ToTable("PerfilPermissoes");
+            });
+
+            // ================================
+            // SEED DE PERMISSÕES
+            // ================================
+            modelBuilder.Entity<Permissao>().HasData(
+                // Dashboard
+                new Permissao { Id = 1, Codigo = "Dashboard.Visualizar", Nome = "Visualizar Dashboard", Modulo = "Dashboard", Ordem = 1 },
+                new Permissao { Id = 2, Codigo = "Dashboard.IndicadoresFinanceiros", Nome = "Ver Indicadores Financeiros", Modulo = "Dashboard", Ordem = 2 },
+
+                // Produtos
+                new Permissao { Id = 3, Codigo = "Produtos.Visualizar", Nome = "Listar Produtos", Modulo = "Produtos", Ordem = 1 },
+                new Permissao { Id = 4, Codigo = "Produtos.Criar", Nome = "Cadastrar Produto", Modulo = "Produtos", Ordem = 2 },
+                new Permissao { Id = 5, Codigo = "Produtos.Editar", Nome = "Editar Produto", Modulo = "Produtos", Ordem = 3 },
+                new Permissao { Id = 6, Codigo = "Produtos.Excluir", Nome = "Excluir Produto", Modulo = "Produtos", Ordem = 4 },
+                new Permissao { Id = 7, Codigo = "Produtos.VerPrecoCusto", Nome = "Ver Preço de Custo", Modulo = "Produtos", Ordem = 5 },
+
+                // Estoque
+                new Permissao { Id = 8, Codigo = "Estoque.Visualizar", Nome = "Visualizar Estoque", Modulo = "Estoque", Ordem = 1 },
+                new Permissao { Id = 9, Codigo = "Estoque.Entrada", Nome = "Registrar Entrada", Modulo = "Estoque", Ordem = 2 },
+                new Permissao { Id = 10, Codigo = "Estoque.Saida", Nome = "Registrar Saída", Modulo = "Estoque", Ordem = 3 },
+                new Permissao { Id = 11, Codigo = "Estoque.Ajustar", Nome = "Ajustar Estoque", Modulo = "Estoque", Ordem = 4 },
+
+                // Movimentações
+                new Permissao { Id = 12, Codigo = "Movimentacoes.Visualizar", Nome = "Visualizar Movimentações", Modulo = "Movimentações", Ordem = 1 },
+                new Permissao { Id = 13, Codigo = "Movimentacoes.Estornar", Nome = "Estornar Movimentação", Modulo = "Movimentações", Ordem = 2 },
+
+                // Relatórios
+                new Permissao { Id = 14, Codigo = "Relatorios.Estoque", Nome = "Relatório de Estoque", Modulo = "Relatórios", Ordem = 1 },
+                new Permissao { Id = 15, Codigo = "Relatorios.Movimentacoes", Nome = "Relatório de Movimentações", Modulo = "Relatórios", Ordem = 2 },
+                new Permissao { Id = 16, Codigo = "Relatorios.Financeiro", Nome = "Relatório Financeiro", Modulo = "Relatórios", Ordem = 3 },
+                new Permissao { Id = 17, Codigo = "Relatorios.Exportar", Nome = "Exportar Relatórios", Modulo = "Relatórios", Ordem = 4 },
+
+                // Usuários
+                new Permissao { Id = 18, Codigo = "Usuarios.Visualizar", Nome = "Listar Usuários", Modulo = "Usuários", Ordem = 1 },
+                new Permissao { Id = 19, Codigo = "Usuarios.Criar", Nome = "Cadastrar Usuário", Modulo = "Usuários", Ordem = 2 },
+                new Permissao { Id = 20, Codigo = "Usuarios.Editar", Nome = "Editar Usuário", Modulo = "Usuários", Ordem = 3 },
+                new Permissao { Id = 21, Codigo = "Usuarios.Desativar", Nome = "Desativar Usuário", Modulo = "Usuários", Ordem = 4 },
+                new Permissao { Id = 22, Codigo = "Usuarios.AlterarPermissoes", Nome = "Alterar Permissões", Modulo = "Usuários", Ordem = 5 },
+
+                // Perfis
+                new Permissao { Id = 23, Codigo = "Perfis.Visualizar", Nome = "Listar Perfis", Modulo = "Perfis", Ordem = 1 },
+                new Permissao { Id = 24, Codigo = "Perfis.Criar", Nome = "Criar Perfil", Modulo = "Perfis", Ordem = 2 },
+                new Permissao { Id = 25, Codigo = "Perfis.Editar", Nome = "Editar Perfil", Modulo = "Perfis", Ordem = 3 },
+                new Permissao { Id = 26, Codigo = "Perfis.Excluir", Nome = "Excluir Perfil", Modulo = "Perfis", Ordem = 4 },
+
+                // Configurações
+                new Permissao { Id = 27, Codigo = "Configuracoes.Acessar", Nome = "Acessar Configurações", Modulo = "Configurações", Ordem = 1 },
+                new Permissao { Id = 28, Codigo = "Configuracoes.Backup", Nome = "Backup/Restore", Modulo = "Configurações", Ordem = 2 },
+                new Permissao { Id = 29, Codigo = "Configuracoes.Logs", Nome = "Logs de Auditoria", Modulo = "Configurações", Ordem = 3 }
+            );
+
+            // ================================
+            // SEED DE PERFIS
+            // ================================
+            modelBuilder.Entity<Perfil>().HasData(
+                new Perfil { Id = 1, Nome = "Administrador", Descricao = "Acesso total ao sistema", EhSistema = true, Ativo = true, DataCriacao = new DateTime(2025, 1, 1) },
+                new Perfil { Id = 2, Nome = "Gerente", Descricao = "Acesso gerencial", EhSistema = true, Ativo = true, DataCriacao = new DateTime(2025, 1, 1) },
+                new Perfil { Id = 3, Nome = "Operador", Descricao = "Acesso operacional", EhSistema = true, Ativo = true, DataCriacao = new DateTime(2025, 1, 1) },
+                new Perfil { Id = 4, Nome = "Consulta", Descricao = "Apenas visualização", EhSistema = true, Ativo = true, DataCriacao = new DateTime(2025, 1, 1) }
+            );
+
+            // ================================
+            // SEED DE PERMISSÕES DOS PERFIS
+            // ================================
+
+            // Administrador - Todas as permissões (1 a 29)
+            modelBuilder.Entity<PerfilPermissao>().HasData(
+                new PerfilPermissao { PerfilId = 1, PermissaoId = 1 },
+                new PerfilPermissao { PerfilId = 1, PermissaoId = 2 },
+                new PerfilPermissao { PerfilId = 1, PermissaoId = 3 },
+                new PerfilPermissao { PerfilId = 1, PermissaoId = 4 },
+                new PerfilPermissao { PerfilId = 1, PermissaoId = 5 },
+                new PerfilPermissao { PerfilId = 1, PermissaoId = 6 },
+                new PerfilPermissao { PerfilId = 1, PermissaoId = 7 },
+                new PerfilPermissao { PerfilId = 1, PermissaoId = 8 },
+                new PerfilPermissao { PerfilId = 1, PermissaoId = 9 },
+                new PerfilPermissao { PerfilId = 1, PermissaoId = 10 },
+                new PerfilPermissao { PerfilId = 1, PermissaoId = 11 },
+                new PerfilPermissao { PerfilId = 1, PermissaoId = 12 },
+                new PerfilPermissao { PerfilId = 1, PermissaoId = 13 },
+                new PerfilPermissao { PerfilId = 1, PermissaoId = 14 },
+                new PerfilPermissao { PerfilId = 1, PermissaoId = 15 },
+                new PerfilPermissao { PerfilId = 1, PermissaoId = 16 },
+                new PerfilPermissao { PerfilId = 1, PermissaoId = 17 },
+                new PerfilPermissao { PerfilId = 1, PermissaoId = 18 },
+                new PerfilPermissao { PerfilId = 1, PermissaoId = 19 },
+                new PerfilPermissao { PerfilId = 1, PermissaoId = 20 },
+                new PerfilPermissao { PerfilId = 1, PermissaoId = 21 },
+                new PerfilPermissao { PerfilId = 1, PermissaoId = 22 },
+                new PerfilPermissao { PerfilId = 1, PermissaoId = 23 },
+                new PerfilPermissao { PerfilId = 1, PermissaoId = 24 },
+                new PerfilPermissao { PerfilId = 1, PermissaoId = 25 },
+                new PerfilPermissao { PerfilId = 1, PermissaoId = 26 },
+                new PerfilPermissao { PerfilId = 1, PermissaoId = 27 },
+                new PerfilPermissao { PerfilId = 1, PermissaoId = 28 },
+                new PerfilPermissao { PerfilId = 1, PermissaoId = 29 },
+
+                // Gerente
+                new PerfilPermissao { PerfilId = 2, PermissaoId = 1 },
+                new PerfilPermissao { PerfilId = 2, PermissaoId = 2 },
+                new PerfilPermissao { PerfilId = 2, PermissaoId = 3 },
+                new PerfilPermissao { PerfilId = 2, PermissaoId = 4 },
+                new PerfilPermissao { PerfilId = 2, PermissaoId = 5 },
+                new PerfilPermissao { PerfilId = 2, PermissaoId = 7 },
+                new PerfilPermissao { PerfilId = 2, PermissaoId = 8 },
+                new PerfilPermissao { PerfilId = 2, PermissaoId = 9 },
+                new PerfilPermissao { PerfilId = 2, PermissaoId = 10 },
+                new PerfilPermissao { PerfilId = 2, PermissaoId = 11 },
+                new PerfilPermissao { PerfilId = 2, PermissaoId = 12 },
+                new PerfilPermissao { PerfilId = 2, PermissaoId = 13 },
+                new PerfilPermissao { PerfilId = 2, PermissaoId = 14 },
+                new PerfilPermissao { PerfilId = 2, PermissaoId = 15 },
+                new PerfilPermissao { PerfilId = 2, PermissaoId = 16 },
+                new PerfilPermissao { PerfilId = 2, PermissaoId = 17 },
+                new PerfilPermissao { PerfilId = 2, PermissaoId = 18 },
+                new PerfilPermissao { PerfilId = 2, PermissaoId = 29 },
+
+                // Operador
+                new PerfilPermissao { PerfilId = 3, PermissaoId = 1 },
+                new PerfilPermissao { PerfilId = 3, PermissaoId = 3 },
+                new PerfilPermissao { PerfilId = 3, PermissaoId = 8 },
+                new PerfilPermissao { PerfilId = 3, PermissaoId = 9 },
+                new PerfilPermissao { PerfilId = 3, PermissaoId = 10 },
+                new PerfilPermissao { PerfilId = 3, PermissaoId = 12 },
+                new PerfilPermissao { PerfilId = 3, PermissaoId = 14 },
+
+                // Consulta
+                new PerfilPermissao { PerfilId = 4, PermissaoId = 1 },
+                new PerfilPermissao { PerfilId = 4, PermissaoId = 2 },
+                new PerfilPermissao { PerfilId = 4, PermissaoId = 3 },
+                new PerfilPermissao { PerfilId = 4, PermissaoId = 7 },
+                new PerfilPermissao { PerfilId = 4, PermissaoId = 8 },
+                new PerfilPermissao { PerfilId = 4, PermissaoId = 12 },
+                new PerfilPermissao { PerfilId = 4, PermissaoId = 14 },
+                new PerfilPermissao { PerfilId = 4, PermissaoId = 15 },
+                new PerfilPermissao { PerfilId = 4, PermissaoId = 16 },
+                new PerfilPermissao { PerfilId = 4, PermissaoId = 17 }
+            );
         }
     }
 }

@@ -1,0 +1,62 @@
+﻿@model SupermercadoEstoque.Web.ViewModels.Perfis.PerfilIndexViewModel
+
+@{
+    ViewData["Title"] = "Excluir Perfil";
+}
+
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h1 class="h3 mb-0 text-danger">
+        <i class="bi bi-trash me-2"></i>Excluir Perfil
+    </h1>
+    <a asp-action="Index" class="btn btn-outline-secondary">
+        <i class="bi bi-arrow-left me-1"></i> Voltar
+    </a>
+</div>
+
+<div class="card shadow-sm border-danger">
+    <div class="card-body">
+        <div class="alert alert-danger">
+            <i class="bi bi-exclamation-triangle me-2"></i>
+            <strong>Atenção!</strong> Esta ação não pode ser desfeita.
+        </div>
+
+        <p class="lead">Tem certeza que deseja excluir o perfil <strong>@Model.Nome</strong>?</p>
+
+        <dl class="row">
+            <dt class="col-sm-3">Descrição</dt>
+            <dd class="col-sm-9">@(Model.Descricao ?? "-")</dd>
+
+            <dt class="col-sm-3">Usuários vinculados</dt>
+            <dd class="col-sm-9">
+                @if (Model.QuantidadeUsuarios > 0)
+                {
+                    <span class="badge bg-danger">@Model.QuantidadeUsuarios usuário(s)</span>
+                    <small class="text-danger d-block mt-1">
+                        <i class="bi bi-exclamation-circle me-1"></i>
+                        Não é possível excluir perfis com usuários vinculados
+                    </small>
+                }
+                else
+                {
+                    <span class="badge bg-success">Nenhum</span>
+                }
+            </dd>
+
+            <dt class="col-sm-3">Permissões</dt>
+            <dd class="col-sm-9">@Model.QuantidadePermissoes permissão(ões)</dd>
+        </dl>
+
+        <hr>
+
+        <form asp-action="Delete" method="post">
+            <input type="hidden" name="id" value="@Model.Id" />
+            <div class="d-flex justify-content-end gap-2">
+                <a asp-action="Index" class="btn btn-outline-secondary">Cancelar</a>
+                <button type="submit" class="btn btn-danger"
+                        @(Model.QuantidadeUsuarios > 0 ? "disabled" : "")>
+                    <i class="bi bi-trash me-1"></i> Confirmar Exclusão
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
