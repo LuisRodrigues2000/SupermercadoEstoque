@@ -33,6 +33,8 @@ namespace SupermercadoEstoque.Web.ViewModels
         public List<CategoriaResumoViewModel> PorCategoria { get; set; } = new();
         public List<MovimentacaoResumoViewModel> MovimentacoesRecentes { get; set; } = new();
         public List<ProdutoAlertaViewModel> ProdutosAlerta { get; set; } = new();
+
+        public List<MovimentacaoPorDiaViewModel> MovimentacoesPorDia { get; set; } = new();
     }
 
     public class CategoriaResumoViewModel
@@ -274,4 +276,5 @@ namespace SupermercadoEstoque.Web.ViewModels
         public decimal TotalCorrecoes { get; set; }
         public decimal SaldoPeriodo => TotalEntradas - TotalSaidas - TotalPerdas + TotalCorrecoes;
     }
+
 }

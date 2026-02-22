@@ -40,10 +40,10 @@ namespace SupermercadoEstoque.Web.Controllers
                 .Where(p => p.Ativo)
                 .ToListAsync();
 
-            // Buscar movimentações dos últimos 30 dias
+            // Buscar movimentações dos últimos 30 dias (APENAS ATÉ HOJE)
             var movimentacoes = await _context.MovimentacoesEstoque
                 .Include(m => m.Produto)
-                .Where(m => m.DataMovimentacao >= ultimos30Dias)
+                .Where(m => m.DataMovimentacao >= ultimos30Dias && m.DataMovimentacao <= hoje.AddDays(1).AddTicks(-1)) // Filtro adicionado
                 .OrderByDescending(m => m.DataMovimentacao)
                 .ToListAsync();
 
@@ -106,11 +106,26 @@ namespace SupermercadoEstoque.Web.Controllers
                         EstoqueMinimo = p.EstoqueMinimo,
                         UnidadeMedida = p.UnidadeMedida
                     })
+                    .ToList(),
+
+                // Movimentações por Dia (para o gráfico)
+                MovimentacoesPorDia = movimentacoes
+                    .GroupBy(m => m.DataMovimentacao.Date)
+                    .Select(g => new MovimentacaoPorDiaViewModel
+                    {
+                        Data = g.Key,
+                        TotalMovimentacoes = g.Count(),
+                        Entradas = g.Where(m => m.TipoMovimentacao == TipoMovimentacao.Entrada).Sum(m => m.Quantidade),
+                        Saidas = g.Where(m => m.TipoMovimentacao == TipoMovimentacao.Saida).Sum(m => m.Quantidade),
+                        Perdas = g.Where(m => m.TipoMovimentacao == TipoMovimentacao.Perda).Sum(m => m.Quantidade)
+                    })
+                    .OrderBy(d => d.Data)
                     .ToList()
             };
 
             return View(viewModel);
         }
+
 
         // ================================
         // GET: Relatorios/EstoqueCritico
