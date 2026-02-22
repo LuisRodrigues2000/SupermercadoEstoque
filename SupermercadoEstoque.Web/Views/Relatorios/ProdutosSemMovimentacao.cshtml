@@ -1,0 +1,156 @@
+﻿@model SupermercadoEstoque.Web.ViewModels.ProdutosSemMovimentacaoViewModel
+
+@{
+    ViewData["Title"] = "Produtos Sem Movimentação";
+    var cultura = new System.Globalization.CultureInfo("pt-BR");
+}
+
+<div class="container-fluid">
+    <!-- Cabeçalho -->
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h1 class="h3 mb-0">
+                <i class="bi bi-pause-circle-fill text-secondary me-2"></i>Produtos Sem Movimentação
+            </h1>
+            <small class="text-muted">Itens parados nos últimos @Model.DiasAnalise dias (desde @Model.DataCorte.ToString("dd/MM/yyyy"))</small>
+        </div>
+        <div>
+            <a asp-action="Index" class="btn btn-outline-secondary">
+                <i class="bi bi-arrow-left me-1"></i>Voltar ao Dashboard
+            </a>
+        </div>
+    </div>
+
+    <!-- Filtro de Período -->
+    <div class="card border-0 shadow-sm mb-4">
+        <div class="card-body">
+            <form method="get" class="row g-3 align-items-end">
+                <div class="col-md-4">
+                    <label class="form-label small text-muted">
+                        <i class="bi bi-calendar-range me-1"></i>Período de análise
+                    </label>
+                    <select name="dias" class="form-select">
+                        <option value="15" selected="@(Model.DiasAnalise == 15)">Últimos 15 dias</option>
+                        <option value="30" selected="@(Model.DiasAnalise == 30)">Últimos 30 dias</option>
+                        <option value="60" selected="@(Model.DiasAnalise == 60)">Últimos 60 dias</option>
+                        <option value="90" selected="@(Model.DiasAnalise == 90)">Últimos 90 dias</option>
+                        <option value="180" selected="@(Model.DiasAnalise == 180)">Últimos 180 dias</option>
+                    </select>
+                </div>
+                <div class="col-md-4">
+                    <button type="submit" class="btn btn-primary">
+                        <i class="bi bi-search me-1"></i>Analisar
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Cards de Resumo -->
+    <div class="row g-3 mb-4">
+        <div class="col-md-6">
+            <div class="card border-0 shadow-sm border-start border-warning border-4">
+                <div class="card-body text-center">
+                    <i class="bi bi-box-seam text-warning fs-2 mb-2"></i>
+                    <h2 class="text-warning mb-0">@Model.TotalProdutosParados</h2>
+                    <small class="text-muted">Produtos Parados</small>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-6">
+            <div class="card border-0 shadow-sm border-start border-danger border-4">
+                <div class="card-body text-center">
+                    <i class="bi bi-cash-coin text-danger fs-2 mb-2"></i>
+                    <h2 class="text-danger mb-0">@Model.ValorTotalParado.ToString("C", cultura)</h2>
+                    <small class="text-muted">Capital Parado</small>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Alerta -->
+    @if (Model.TotalProdutosParados > 0)
+    {
+        <div class="alert alert-warning border-0 shadow-sm mb-4">
+            <i class="bi bi-lightbulb-fill me-2"></i>
+            <strong>Sugestão:</strong> Considere criar promoções ou ajustar preços para esses produtos parados.
+            Eles representam <strong>@Model.ValorTotalParado.ToString("C", cultura)</strong> em capital que poderia estar girando.
+        </div>
+    }
+
+    <!-- Tabela -->
+    <div class="card border-0 shadow-sm">
+        <div class="card-header bg-white py-3">
+            <h5 class="mb-0">
+                <i class="bi bi-list-ul me-2"></i>Produtos Parados
+                <span class="badge bg-secondary ms-2">@Model.TotalProdutosParados itens</span>
+            </h5>
+        </div>
+        <div class="card-body p-0">
+            @if (Model.Produtos.Any())
+            {
+                <div class="table-responsive">
+                    <table class="table table-hover mb-0">
+                        <thead class="table-light">
+                            <tr>
+                                <th>Código</th>
+                                <th>Produto</th>
+                                <th>Categoria</th>
+                                <th class="text-center">Estoque</th>
+                                <th class="text-end">Preço Custo</th>
+                                <th class="text-end">Preço Venda</th>
+                                <th class="text-end">Valor Parado</th>
+                                <th class="text-center">Última Mov.</th>
+                                <th class="text-center">Dias Parado</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var produto in Model.Produtos)
+                            {
+                                var diasClass = produto.DiasParado > 90 ? "danger" :
+                                produto.DiasParado > 60 ? "warning" : "secondary";
+                                <tr>
+                                    <td><code>@produto.Codigo</code></td>
+                                    <td><strong>@produto.Nome</strong></td>
+                                    <td><span class="badge bg-light text-dark">@produto.Categoria</span></td>
+                                    <td class="text-center">
+                                        @produto.QuantidadeEstoque <small class="text-muted">@produto.UnidadeMedida</small>
+                                    </td>
+                                    <td class="text-end">@produto.PrecoCusto.ToString("C", cultura)</td>
+                                    <td class="text-end">@produto.PrecoVenda.ToString("C", cultura)</td>
+                                    <td class="text-end fw-bold text-danger">@produto.ValorParado.ToString("C", cultura)</td>
+                                    <td class="text-center">
+                                        @if (produto.UltimaMovimentacao.HasValue)
+                                        {
+                                            <small>@produto.UltimaMovimentacao.Value.ToString("dd/MM/yyyy")</small>
+                                        }
+                                        else
+                                        {
+                                            <span class="badge bg-dark">
+                                                <i class="bi bi-x-circle me-1"></i>Nunca
+                                            </span>
+                                        }
+                                    </td>
+                                    <td class="text-center">
+                                        <span class="badge bg-@diasClass">
+                                            <i class="bi bi-clock-history me-1"></i>
+                                            @(produto.DiasParado >= 999 ? "999+" : produto.DiasParado.ToString()) dias
+                                        </span>
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            }
+            else
+            {
+                <div class="text-center py-5">
+                    <i class="bi bi-check-circle-fill text-success display-1 mb-3"></i>
+                    <h5>Excelente! Todos os produtos tiveram movimentação.</h5>
+                    <p class="text-muted">Nenhum produto está parado no período analisado.</p>
+                </div>
+            }
+        </div>
+    </div>
+</div>

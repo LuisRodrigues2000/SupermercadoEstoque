@@ -1,0 +1,158 @@
+﻿@model SupermercadoEstoque.Web.ViewModels.CurvaABCViewModel
+
+@{
+    ViewData["Title"] = "Curva ABC";
+    var cultura = new System.Globalization.CultureInfo("pt-BR");
+}
+
+<div class="container-fluid">
+    <!-- Cabeçalho -->
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h1 class="h3 mb-0">
+                <i class="bi bi-pie-chart-fill text-warning me-2"></i>Curva ABC
+            </h1>
+            <small class="text-muted">Classificação estratégica de produtos por valor de estoque</small>
+        </div>
+        <div>
+            <a asp-action="Index" class="btn btn-outline-secondary">
+                <i class="bi bi-arrow-left me-1"></i>Voltar ao Dashboard
+            </a>
+        </div>
+    </div>
+
+    <!-- Explicação -->
+    <div class="alert alert-info border-0 shadow-sm mb-4">
+        <h6 class="alert-heading"><i class="bi bi-info-circle-fill me-2"></i>O que é a Curva ABC?</h6>
+        <p class="mb-0 small">
+            A Curva ABC classifica produtos com base no princípio de Pareto (80/20):
+            <strong class="text-success">Classe A</strong> (≈20% dos itens = 80% do valor),
+            <strong class="text-warning">Classe B</strong> (≈30% dos itens = 15% do valor),
+            <strong class="text-secondary">Classe C</strong> (≈50% dos itens = 5% do valor).
+        </p>
+    </div>
+
+    <!-- Cards de Resumo por Classe -->
+    <div class="row g-3 mb-4">
+        <div class="col-md-4">
+            <div class="card border-0 shadow-sm border-top border-success border-4">
+                <div class="card-body text-center">
+                    <div class="d-inline-flex align-items-center justify-content-center bg-success bg-opacity-10 rounded-circle mb-2" style="width: 60px; height: 60px;">
+                        <h2 class="text-success mb-0">A</h2>
+                    </div>
+                    <h4>@Model.ClasseA.QuantidadeProdutos produtos</h4>
+                    <p class="text-muted mb-1">@Model.ClasseA.PercentualProdutos% dos produtos</p>
+                    <h5 class="text-success">@Model.ClasseA.ValorTotal.ToString("C", cultura)</h5>
+                    <span class="badge bg-success">@Model.ClasseA.PercentualValor% do valor</span>
+                    <hr>
+                    <small class="text-muted">
+                        <i class="bi bi-shield-fill-check text-success me-1"></i>Alta prioridade - Controle rigoroso
+                    </small>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card border-0 shadow-sm border-top border-warning border-4">
+                <div class="card-body text-center">
+                    <div class="d-inline-flex align-items-center justify-content-center bg-warning bg-opacity-10 rounded-circle mb-2" style="width: 60px; height: 60px;">
+                        <h2 class="text-warning mb-0">B</h2>
+                    </div>
+                    <h4>@Model.ClasseB.QuantidadeProdutos produtos</h4>
+                    <p class="text-muted mb-1">@Model.ClasseB.PercentualProdutos% dos produtos</p>
+                    <h5 class="text-warning">@Model.ClasseB.ValorTotal.ToString("C", cultura)</h5>
+                    <span class="badge bg-warning text-dark">@Model.ClasseB.PercentualValor% do valor</span>
+                    <hr>
+                    <small class="text-muted">
+                        <i class="bi bi-shield-fill-exclamation text-warning me-1"></i>Média prioridade - Controle moderado
+                    </small>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card border-0 shadow-sm border-top border-secondary border-4">
+                <div class="card-body text-center">
+                    <div class="d-inline-flex align-items-center justify-content-center bg-secondary bg-opacity-10 rounded-circle mb-2" style="width: 60px; height: 60px;">
+                        <h2 class="text-secondary mb-0">C</h2>
+                    </div>
+                    <h4>@Model.ClasseC.QuantidadeProdutos produtos</h4>
+                    <p class="text-muted mb-1">@Model.ClasseC.PercentualProdutos% dos produtos</p>
+                    <h5 class="text-secondary">@Model.ClasseC.ValorTotal.ToString("C", cultura)</h5>
+                    <span class="badge bg-secondary">@Model.ClasseC.PercentualValor% do valor</span>
+                    <hr>
+                    <small class="text-muted">
+                        <i class="bi bi-shield-fill text-secondary me-1"></i>Baixa prioridade - Controle simplificado
+                    </small>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Tabela Detalhada -->
+    <div class="card border-0 shadow-sm">
+        <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center">
+            <h5 class="mb-0">
+                <i class="bi bi-list-ol me-2"></i>Classificação Detalhada
+            </h5>
+            <span class="badge bg-primary">@Model.TotalProdutos produtos | @Model.ValorTotalEstoque.ToString("C", cultura)</span>
+        </div>
+        <div class="card-body p-0">
+            @if (Model.Produtos.Any())
+            {
+                <div class="table-responsive" style="max-height: 600px;">
+                    <table class="table table-hover table-sm mb-0">
+                        <thead class="table-light sticky-top">
+                            <tr>
+                                <th class="text-center">#</th>
+                                <th>Código</th>
+                                <th>Produto</th>
+                                <th>Categoria</th>
+                                <th class="text-center">Qtd</th>
+                                <th class="text-end">Custo Un.</th>
+                                <th class="text-end">Valor Total</th>
+                                <th class="text-center">% Indiv.</th>
+                                <th class="text-center">% Acum.</th>
+                                <th class="text-center">Classe</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @{
+                                int posicao = 1;
+                            }
+                            @foreach (var produto in Model.Produtos)
+                            {
+                                <tr>
+                                    <td class="text-center text-muted">@posicao</td>
+                                    <td><code>@produto.Codigo</code></td>
+                                    <td><strong>@produto.Nome</strong></td>
+                                    <td><small>@produto.Categoria</small></td>
+                                    <td class="text-center">@produto.QuantidadeEstoque</td>
+                                    <td class="text-end">@produto.PrecoCusto.ToString("C", cultura)</td>
+                                    <td class="text-end fw-bold">@produto.ValorTotal.ToString("C", cultura)</td>
+                                    <td class="text-center"><small>@produto.PercentualIndividual.ToString("N2")%</small></td>
+                                    <td class="text-center">
+                                        <div class="progress" style="height: 20px; min-width: 60px;">
+                                            <div class="progress-bar bg-@produto.ClassificacaoClass" style="width: @produto.PercentualAcumulado%">
+                                                @produto.PercentualAcumulado%
+                                            </div>
+                                        </div>
+                                    </td>
+                                    <td class="text-center">
+                                        <span class="badge bg-@produto.ClassificacaoClass fs-6">@produto.Classificacao</span>
+                                    </td>
+                                </tr>
+                                posicao++;
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            }
+            else
+            {
+                <div class="text-center py-5">
+                    <i class="bi bi-inbox text-muted display-1 mb-3"></i>
+                    <p class="text-muted">Nenhum produto com estoque para análise.</p>
+                </div>
+            }
+        </div>
+    </div>
+</div>

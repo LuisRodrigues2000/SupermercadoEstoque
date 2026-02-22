@@ -1,11 +1,12 @@
-﻿using Microsoft.AspNetCore.Mvc;
+﻿using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.EntityFrameworkCore;
 using SupermercadoEstoque.Infrastructure.Data;
 using SupermercadoEstoque.Infrastructure.Models;
-using SupermercadoEstoque.Web.ViewModels;
 using SupermercadoEstoque.Infrastructure.Models.Enums;
-
+using SupermercadoEstoque.Web.Filters;
+using SupermercadoEstoque.Web.ViewModels;
 
 namespace SupermercadoEstoque.Web.Controllers
 {
@@ -13,6 +14,7 @@ namespace SupermercadoEstoque.Web.Controllers
     /// Controller responsável por gerenciar as movimentações de estoque
     /// Implementa operações de Entrada, Saída, Correção e Perda
     /// </summary>
+    [Authorize]
     public class MovimentacoesController : Controller
     {
         private readonly SupermercadoEstoqueDbContext _context;
@@ -36,6 +38,7 @@ namespace SupermercadoEstoque.Web.Controllers
         /// <param name="dataInicio">Filtro por data inicial</param>
         /// <param name="dataFim">Filtro por data final</param>
         /// <returns>View com lista de movimentações filtradas</returns>
+        [AutorizaPermissao("MOVIMENTACOES_VISUALIZAR")]
         public async Task<IActionResult> Index(
             int? produtoId,
             TipoMovimentacao? tipo,
@@ -62,7 +65,6 @@ namespace SupermercadoEstoque.Web.Controllers
             {
                 query = query.Where(m => m.TipoMovimentacao == tipo.Value);
             }
-
 
             // Filtro por data inicial
             if (dataInicio.HasValue)
@@ -110,6 +112,7 @@ namespace SupermercadoEstoque.Web.Controllers
         /// </summary>
         /// <param name="produtoId">ID do produto pré-selecionado (opcional)</param>
         /// <returns>View com formulário</returns>
+        [AutorizaPermissao("MOVIMENTACOES_ENTRADA", "MOVIMENTACOES_SAIDA")]
         public async Task<IActionResult> Create(int? produtoId)
         {
             var viewModel = new MovimentacaoEstoqueViewModel();
@@ -141,12 +144,9 @@ namespace SupermercadoEstoque.Web.Controllers
         /// </summary>
         /// <param name="viewModel">Dados do formulário</param>
         /// <returns>Redirect para Index se sucesso, View com erros caso contrário</returns>
-        /// 
-
-
-
         [HttpPost]
         [ValidateAntiForgeryToken]
+        [AutorizaPermissao("MOVIMENTACOES_ENTRADA", "MOVIMENTACOES_SAIDA")]
         public async Task<IActionResult> Create(MovimentacaoEstoqueViewModel viewModel)
         {
             // ================================
@@ -170,7 +170,6 @@ namespace SupermercadoEstoque.Web.Controllers
                 await CarregarDadosFormulario(viewModel);
                 return View(viewModel);
             }
-
 
             // ================================
             // BUSCAR PRODUTO E VALIDAR
@@ -265,9 +264,9 @@ namespace SupermercadoEstoque.Web.Controllers
                 NumeroDocumento = viewModel.NumeroDocumento ?? string.Empty,
                 PrecoUnitario = viewModel.PrecoUnitario ?? 0,
                 DataMovimentacao = DateTime.Now,
-                UsuarioResponsavel = "Sistema",
-                EstoqueAnterior = estoqueAnterior,  
-                EstoqueAtual = novoEstoque          
+                UsuarioResponsavel = User.Identity?.Name ?? "Sistema",
+                EstoqueAnterior = estoqueAnterior,
+                EstoqueAtual = novoEstoque
             };
 
             // ================================
@@ -312,7 +311,6 @@ namespace SupermercadoEstoque.Web.Controllers
             }
         }
 
-
         // ================================
         // GET: Movimentacoes/Details/5 - Detalhes da Movimentação
         // ================================
@@ -321,6 +319,7 @@ namespace SupermercadoEstoque.Web.Controllers
         /// </summary>
         /// <param name="id">ID da movimentação</param>
         /// <returns>View com detalhes ou NotFound</returns>
+        [AutorizaPermissao("MOVIMENTACOES_VISUALIZAR")]
         public async Task<IActionResult> Details(int? id)
         {
             if (id == null)
@@ -350,6 +349,7 @@ namespace SupermercadoEstoque.Web.Controllers
         /// <param name="id">ID do produto</param>
         /// <returns>JSON com dados do produto</returns>
         [HttpGet]
+        [AutorizaPermissao("MOVIMENTACOES_VISUALIZAR", "MOVIMENTACOES_ENTRADA", "MOVIMENTACOES_SAIDA")]
         public async Task<IActionResult> GetProdutoInfo(int id)
         {
             var produto = await _context.Produtos
@@ -400,12 +400,12 @@ namespace SupermercadoEstoque.Web.Controllers
 
             // Lista de tipos de movimentação - gerada automaticamente do Enum
             var tipos = new List<object>
-    {
-        new { Id = (int)TipoMovimentacao.Entrada,  Nome = "📦 Entrada (Compra, Reposição)" },
-        new { Id = (int)TipoMovimentacao.Saida,    Nome = "🛒 Saída (Venda)" },
-        new { Id = (int)TipoMovimentacao.Correcao, Nome = "📝 Correção de Inventário" },
-        new { Id = (int)TipoMovimentacao.Perda,    Nome = "⚠️ Perda (Vencido, Danificado)" }
-    };
+            {
+                new { Id = (int)TipoMovimentacao.Entrada,  Nome = "📦 Entrada (Compra, Reposição)" },
+                new { Id = (int)TipoMovimentacao.Saida,    Nome = "🛒 Saída (Venda)" },
+                new { Id = (int)TipoMovimentacao.Correcao, Nome = "📝 Correção de Inventário" },
+                new { Id = (int)TipoMovimentacao.Perda,    Nome = "⚠️ Perda (Vencido, Danificado)" }
+            };
 
             viewModel.TiposMovimentacao = new SelectList(tipos, "Id", "Nome", viewModel.TipoMovimentacao);
         }

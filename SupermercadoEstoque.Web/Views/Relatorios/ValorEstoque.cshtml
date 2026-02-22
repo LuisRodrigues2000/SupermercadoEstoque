@@ -1,0 +1,216 @@
+﻿@model SupermercadoEstoque.Web.ViewModels.ValorEstoqueViewModel
+
+@{
+    ViewData["Title"] = "Valor do Estoque";
+    var categorias = ViewBag.Categorias as List<string> ?? new List<string>();
+    var categoriaFiltro = ViewBag.CategoriaFiltro as string;
+    var ordenacaoAtual = ViewBag.OrdenacaoAtual as string ?? "valor_desc";
+    var cultura = new System.Globalization.CultureInfo("pt-BR");
+}
+
+<div class="container-fluid">
+    <!-- Cabeçalho -->
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h1 class="h3 mb-0">
+                <i class="bi bi-cash-stack text-success me-2"></i>Valor do Estoque
+            </h1>
+            <small class="text-muted">Valoração financeira completa do inventário</small>
+        </div>
+        <div>
+            <a asp-action="Index" class="btn btn-outline-secondary">
+                <i class="bi bi-arrow-left me-1"></i>Voltar ao Dashboard
+            </a>
+        </div>
+    </div>
+
+    <!-- Cards de Totais -->
+    <div class="row g-3 mb-4">
+        <div class="col-lg-3 col-md-6">
+            <div class="card border-0 shadow-sm bg-primary text-white">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <p class="mb-1 small text-white-50">Valor Total (Custo)</p>
+                            <h4 class="mb-0">@Model.ValorTotalCusto.ToString("C", cultura)</h4>
+                        </div>
+                        <i class="bi bi-box-seam fs-1 opacity-50"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-lg-3 col-md-6">
+            <div class="card border-0 shadow-sm bg-success text-white">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <p class="mb-1 small text-white-50">Valor Total (Venda)</p>
+                            <h4 class="mb-0">@Model.ValorTotalVenda.ToString("C", cultura)</h4>
+                        </div>
+                        <i class="bi bi-cart-check fs-1 opacity-50"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-lg-3 col-md-6">
+            <div class="card border-0 shadow-sm bg-info text-white">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <p class="mb-1 small text-white-50">Margem Potencial</p>
+                            <h4 class="mb-0">@Model.MargemTotal.ToString("C", cultura)</h4>
+                        </div>
+                        <i class="bi bi-graph-up-arrow fs-1 opacity-50"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-lg-3 col-md-6">
+            <div class="card border-0 shadow-sm bg-secondary text-white">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <p class="mb-1 small text-white-50">Total de Itens</p>
+                            <h4 class="mb-0">@Model.TotalItens.ToString("N0")</h4>
+                        </div>
+                        <i class="bi bi-boxes fs-1 opacity-50"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Filtros -->
+    <div class="card border-0 shadow-sm mb-4">
+        <div class="card-body">
+            <form method="get" class="row g-3 align-items-end">
+                <div class="col-md-4">
+                    <label class="form-label small text-muted">
+                        <i class="bi bi-tag me-1"></i>Categoria
+                    </label>
+                    <select name="categoria" class="form-select">
+                        <option value="">Todas as categorias</option>
+                        @foreach (var cat in categorias)
+                        {
+                            <option value="@cat" selected="@(categoriaFiltro == cat)">@cat</option>
+                        }
+                    </select>
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label small text-muted">
+                        <i class="bi bi-sort-down me-1"></i>Ordenar por
+                    </label>
+                    <select name="ordenacao" class="form-select">
+                        <option value="valor_desc" selected="@(ordenacaoAtual == "valor_desc")">Maior Valor (Custo)</option>
+                        <option value="valor_asc" selected="@(ordenacaoAtual == "valor_asc")">Menor Valor (Custo)</option>
+                        <option value="margem_desc" selected="@(ordenacaoAtual == "margem_desc")">Maior Margem %</option>
+                        <option value="margem_asc" selected="@(ordenacaoAtual == "margem_asc")">Menor Margem %</option>
+                        <option value="nome" selected="@(ordenacaoAtual == "nome")">Nome A-Z</option>
+                    </select>
+                </div>
+                <div class="col-md-4">
+                    <button type="submit" class="btn btn-primary me-2">
+                        <i class="bi bi-funnel-fill me-1"></i>Aplicar
+                    </button>
+                    <a asp-action="ValorEstoque" class="btn btn-outline-secondary">
+                        <i class="bi bi-x-lg me-1"></i>Limpar
+                    </a>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <div class="row g-4">
+        <!-- Tabela de Produtos -->
+        <div class="col-lg-8">
+            <div class="card border-0 shadow-sm">
+                <div class="card-header bg-white py-3">
+                    <h5 class="mb-0">
+                        <i class="bi bi-list-ul me-2"></i>Detalhamento por Produto
+                        <span class="badge bg-secondary ms-2">@Model.TotalProdutos produtos</span>
+                    </h5>
+                </div>
+                <div class="card-body p-0">
+                    <div class="table-responsive" style="max-height: 600px;">
+                        <table class="table table-hover table-sm mb-0">
+                            <thead class="table-light sticky-top">
+                                <tr>
+                                    <th>Produto</th>
+                                    <th class="text-center">Qtd</th>
+                                    <th class="text-end">Custo Un.</th>
+                                    <th class="text-end">Venda Un.</th>
+                                    <th class="text-end">Valor Total</th>
+                                    <th class="text-center">Margem</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach (var produto in Model.Produtos)
+                                {
+                                    <tr>
+                                        <td>
+                                            <strong>@produto.Nome</strong><br>
+                                            <small class="text-muted">@produto.Codigo | @produto.Categoria</small>
+                                        </td>
+                                        <td class="text-center">
+                                            @produto.QuantidadeEstoque
+                                            <small class="text-muted">@produto.UnidadeMedida</small>
+                                        </td>
+                                        <td class="text-end">@produto.PrecoCusto.ToString("C", cultura)</td>
+                                        <td class="text-end">@produto.PrecoVenda.ToString("C", cultura)</td>
+                                        <td class="text-end fw-bold">@produto.ValorTotalCusto.ToString("C", cultura)</td>
+                                        <td class="text-center">
+                                            @{
+                                                var margemClass = produto.PercentualMargem >= 30 ? "success" :
+                                                produto.PercentualMargem >= 15 ? "warning" : "danger";
+                                            }
+                                            <span class="badge bg-@margemClass">@produto.PercentualMargem%</span>
+                                        </td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Resumo por Categoria -->
+        <div class="col-lg-4">
+            <div class="card border-0 shadow-sm">
+                <div class="card-header bg-white py-3">
+                    <h5 class="mb-0">
+                        <i class="bi bi-tags me-2"></i>Por Categoria
+                    </h5>
+                </div>
+                <div class="card-body p-0">
+                    <div class="table-responsive">
+                        <table class="table table-sm mb-0">
+                            <thead class="table-light">
+                                <tr>
+                                    <th>Categoria</th>
+                                    <th class="text-end">Valor</th>
+                                    <th class="text-center">%</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach (var cat in Model.PorCategoria)
+                                {
+                                    <tr>
+                                        <td>
+                                            <strong>@cat.Categoria</strong><br>
+                                            <small class="text-muted">@cat.QuantidadeProdutos produtos</small>
+                                        </td>
+                                        <td class="text-end">@cat.ValorCusto.ToString("C", cultura)</td>
+                                        <td class="text-center">
+                                            <span class="badge bg-primary">@cat.PercentualDoTotal%</span>
+                                        </td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

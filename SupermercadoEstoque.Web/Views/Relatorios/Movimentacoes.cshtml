@@ -1,0 +1,279 @@
+﻿@model SupermercadoEstoque.Web.ViewModels.RelatorioMovimentacoesViewModel
+@using SupermercadoEstoque.Infrastructure.Models.Enums
+
+@{
+    ViewData["Title"] = "Relatório de Movimentações";
+    var produtos = ViewBag.Produtos as Microsoft.AspNetCore.Mvc.Rendering.SelectList;
+    var categorias = ViewBag.Categorias as List<string> ?? new List<string>();
+    var cultura = new System.Globalization.CultureInfo("pt-BR");
+}
+
+<div class="container-fluid">
+    <!-- Cabeçalho -->
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h1 class="h3 mb-0">
+                <i class="bi bi-arrow-left-right text-primary me-2"></i>Relatório de Movimentações
+            </h1>
+            <small class="text-muted">
+                Período: @Model.DataInicio.ToString("dd/MM/yyyy") a @Model.DataFim.ToString("dd/MM/yyyy")
+            </small>
+        </div>
+        <div>
+            <a asp-action="Index" class="btn btn-outline-secondary">
+                <i class="bi bi-arrow-left me-1"></i>Voltar ao Dashboard
+            </a>
+        </div>
+    </div>
+
+    <!-- Cards de Resumo -->
+    <div class="row g-3 mb-4">
+        <div class="col-lg-3 col-md-6">
+            <div class="card border-0 shadow-sm border-start border-success border-4">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <p class="text-muted mb-1 small">Entradas</p>
+                            <h4 class="text-success mb-0">@Model.QuantidadeEntradas.ToString("N0")</h4>
+                            <small class="text-muted">@Model.ValorTotalEntradas.ToString("C", cultura)</small>
+                        </div>
+                        <i class="bi bi-box-arrow-in-down text-success fs-1 opacity-50"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-lg-3 col-md-6">
+            <div class="card border-0 shadow-sm border-start border-primary border-4">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <p class="text-muted mb-1 small">Saídas</p>
+                            <h4 class="text-primary mb-0">@Model.QuantidadeSaidas.ToString("N0")</h4>
+                            <small class="text-muted">@Model.ValorTotalSaidas.ToString("C", cultura)</small>
+                        </div>
+                        <i class="bi bi-box-arrow-up text-primary fs-1 opacity-50"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-lg-3 col-md-6">
+            <div class="card border-0 shadow-sm border-start border-danger border-4">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <p class="text-muted mb-1 small">Perdas</p>
+                            <h4 class="text-danger mb-0">@Model.QuantidadePerdas.ToString("N0")</h4>
+                        </div>
+                        <i class="bi bi-trash3-fill text-danger fs-1 opacity-50"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-lg-3 col-md-6">
+            <div class="card border-0 shadow-sm border-start border-secondary border-4">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <p class="text-muted mb-1 small">Total de Registros</p>
+                            <h4 class="mb-0">@Model.TotalRegistros</h4>
+                        </div>
+                        <i class="bi bi-list-ul text-secondary fs-1 opacity-50"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Filtros -->
+    <div class="card border-0 shadow-sm mb-4">
+        <div class="card-body">
+            <form method="get" class="row g-3 align-items-end">
+                <div class="col-md-2">
+                    <label class="form-label small text-muted">
+                        <i class="bi bi-calendar-event me-1"></i>Data Início
+                    </label>
+                    <input type="date" name="dataInicio" class="form-control" value="@Model.DataInicio.ToString("yyyy-MM-dd")" />
+                </div>
+                <div class="col-md-2">
+                    <label class="form-label small text-muted">
+                        <i class="bi bi-calendar-event me-1"></i>Data Fim
+                    </label>
+                    <input type="date" name="dataFim" class="form-control" value="@Model.DataFim.ToString("yyyy-MM-dd")" />
+                </div>
+                <div class="col-md-2">
+                    <label class="form-label small text-muted">
+                        <i class="bi bi-funnel me-1"></i>Tipo
+                    </label>
+                    <select name="tipo" class="form-select">
+                        <option value="">Todos</option>
+                        <option value="@((int)TipoMovimentacao.Entrada)" selected="@(Model.TipoFiltro == TipoMovimentacao.Entrada)">Entrada</option>
+                        <option value="@((int)TipoMovimentacao.Saida)" selected="@(Model.TipoFiltro == TipoMovimentacao.Saida)">Saída</option>
+                        <option value="@((int)TipoMovimentacao.Correcao)" selected="@(Model.TipoFiltro == TipoMovimentacao.Correcao)">Correção</option>
+                        <option value="@((int)TipoMovimentacao.Perda)" selected="@(Model.TipoFiltro == TipoMovimentacao.Perda)">Perda</option>
+                    </select>
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label small text-muted">
+                        <i class="bi bi-box-seam me-1"></i>Produto
+                    </label>
+                    <select name="produtoId" class="form-select" asp-items="@produtos">
+                        <option value="">Todos os produtos</option>
+                    </select>
+                </div>
+                <div class="col-md-3">
+                    <button type="submit" class="btn btn-primary me-2">
+                        <i class="bi bi-funnel-fill me-1"></i>Filtrar
+                    </button>
+                    <a asp-action="Movimentacoes" class="btn btn-outline-secondary">
+                        <i class="bi bi-x-lg me-1"></i>Limpar
+                    </a>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <div class="row g-4">
+        <!-- Tabela Principal -->
+        <div class="col-lg-8">
+            <div class="card border-0 shadow-sm">
+                <div class="card-header bg-white py-3">
+                    <h5 class="mb-0"><i class="bi bi-list-ul me-2"></i>Movimentações Detalhadas</h5>
+                </div>
+                <div class="card-body p-0">
+                    @if (Model.Movimentacoes.Any())
+                    {
+                        <div class="table-responsive" style="max-height: 500px;">
+                            <table class="table table-hover table-sm mb-0">
+                                <thead class="table-light sticky-top">
+                                    <tr>
+                                        <th>Data/Hora</th>
+                                        <th>Produto</th>
+                                        <th class="text-center">Tipo</th>
+                                        <th class="text-center">Qtd</th>
+                                        <th class="text-center">Estoque</th>
+                                        <th>Usuário</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    @foreach (var mov in Model.Movimentacoes)
+                                    {
+                                        var tipoClass = mov.Tipo switch
+                                        {
+                                            TipoMovimentacao.Entrada => "success",
+                                            TipoMovimentacao.Saida => "primary",
+                                            TipoMovimentacao.Correcao => "warning",
+                                            TipoMovimentacao.Perda => "danger",
+                                            _ => "secondary"
+                                        };
+                                        var tipoIcon = mov.Tipo switch
+                                        {
+                                            TipoMovimentacao.Entrada => "bi-box-arrow-in-down",
+                                            TipoMovimentacao.Saida => "bi-box-arrow-up",
+                                            TipoMovimentacao.Correcao => "bi-pencil-square",
+                                            TipoMovimentacao.Perda => "bi-trash3",
+                                            _ => "bi-arrow-left-right"
+                                        };
+                                        <tr>
+                                            <td>
+                                                <small>@mov.DataMovimentacao.ToString("dd/MM/yyyy")</small><br>
+                                                <small class="text-muted">@mov.DataMovimentacao.ToString("HH:mm")</small>
+                                            </td>
+                                            <td>
+                                                <strong>@mov.ProdutoNome</strong><br>
+                                                <small class="text-muted">@mov.ProdutoCodigo</small>
+                                            </td>
+                                            <td class="text-center">
+                                                <span class="badge bg-@tipoClass">
+                                                    <i class="bi @tipoIcon me-1"></i>@mov.Tipo
+                                                </span>
+                                            </td>
+                                            <td class="text-center fw-bold">@mov.Quantidade.ToString("N0")</td>
+                                            <td class="text-center">
+                                                <small>@mov.EstoqueAnterior → @mov.EstoqueAtual</small>
+                                            </td>
+                                            <td><small>@mov.Usuario</small></td>
+                                        </tr>
+                                    }
+                                </tbody>
+                            </table>
+                        </div>
+                    }
+                    else
+                    {
+                        <div class="text-center py-5">
+                            <i class="bi bi-inbox text-muted display-1 mb-3"></i>
+                            <p class="text-muted">Nenhuma movimentação encontrada no período.</p>
+                        </div>
+                    }
+                </div>
+            </div>
+        </div>
+
+        <!-- Resumo por Dia e Produto -->
+        <div class="col-lg-4">
+            <!-- Por Dia -->
+            <div class="card border-0 shadow-sm mb-4">
+                <div class="card-header bg-white py-3">
+                    <h6 class="mb-0"><i class="bi bi-calendar3 me-2"></i>Resumo por Dia</h6>
+                </div>
+                <div class="card-body p-0">
+                    <div class="table-responsive" style="max-height: 200px;">
+                        <table class="table table-sm mb-0">
+                            <thead class="table-light">
+                                <tr>
+                                    <th>Data</th>
+                                    <th class="text-center text-success">Ent</th>
+                                    <th class="text-center text-primary">Saí</th>
+                                    <th class="text-center text-danger">Per</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach (var dia in Model.PorDia.Take(10))
+                                {
+                                    <tr>
+                                        <td>@dia.Data.ToString("dd/MM")</td>
+                                        <td class="text-center text-success">@dia.Entradas.ToString("N0")</td>
+                                        <td class="text-center text-primary">@dia.Saidas.ToString("N0")</td>
+                                        <td class="text-center text-danger">@dia.Perdas.ToString("N0")</td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Top Produtos -->
+            <div class="card border-0 shadow-sm">
+                <div class="card-header bg-white py-3">
+                    <h6 class="mb-0"><i class="bi bi-trophy me-2"></i>Produtos Mais Movimentados</h6>
+                </div>
+                <div class="card-body p-0">
+                    <div class="table-responsive" style="max-height: 250px;">
+                        <table class="table table-sm mb-0">
+                            <thead class="table-light">
+                                <tr>
+                                    <th>Produto</th>
+                                    <th class="text-center">Mov</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach (var prod in Model.PorProduto)
+                                {
+                                    <tr>
+                                        <td>
+                                            <small><strong>@prod.ProdutoNome</strong></small>
+                                        </td>
+                                        <td class="text-center">
+                                            <span class="badge bg-secondary">@prod.TotalMovimentacoes</span>
+                                        </td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

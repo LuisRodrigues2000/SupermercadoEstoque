@@ -1,7 +1,9 @@
-﻿using Microsoft.AspNetCore.Mvc;
+﻿using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using SupermercadoEstoque.Infrastructure.Data;
 using SupermercadoEstoque.Infrastructure.Models;
+using SupermercadoEstoque.Web.Filters;
 
 namespace SupermercadoEstoque.Web.Controllers
 {
@@ -9,6 +11,7 @@ namespace SupermercadoEstoque.Web.Controllers
     /// Controller responsável por gerenciar todas as operações CRUD dos produtos
     /// Implementa padrões MVC com Entity Framework Core
     /// </summary>
+    [Authorize]
     public class ProdutosController : Controller
     {
         // Injeção de dependência do contexto do banco de dados
@@ -34,6 +37,7 @@ namespace SupermercadoEstoque.Web.Controllers
         /// <param name="categoria">Filtro por categoria</param>
         /// <param name="status">Filtro por status do estoque (normal, baixo, zerado)</param>
         /// <returns>View com lista de produtos filtrados</returns>
+        [AutorizaPermissao("PRODUTOS_VISUALIZAR")]
         public async Task<IActionResult> Index(string? search, string? categoria, string? status)
         {
             // Query base: apenas produtos ativos
@@ -97,6 +101,7 @@ namespace SupermercadoEstoque.Web.Controllers
         /// </summary>
         /// <param name="id">ID do produto a ser visualizado</param>
         /// <returns>View com detalhes do produto ou NotFound se não existir</returns>
+        [AutorizaPermissao("PRODUTOS_VISUALIZAR")]
         public async Task<IActionResult> Details(int? id)
         {
             // Validação: verificar se ID foi fornecido
@@ -128,6 +133,7 @@ namespace SupermercadoEstoque.Web.Controllers
         /// Pré-preenche campos com valores padrão sensatos
         /// </summary>
         /// <returns>View com formulário de criação</returns>
+        [AutorizaPermissao("PRODUTOS_CADASTRAR")]
         public IActionResult Create()
         {
             // Criar novo objeto Produto com valores padrão
@@ -154,6 +160,7 @@ namespace SupermercadoEstoque.Web.Controllers
         /// <returns>Redirect para Index se sucesso, ou View com erros</returns>
         [HttpPost]
         [ValidateAntiForgeryToken]
+        [AutorizaPermissao("PRODUTOS_CADASTRAR")]
         public async Task<IActionResult> Create(
             string Codigo,
             string Nome,
@@ -273,6 +280,7 @@ namespace SupermercadoEstoque.Web.Controllers
         /// <param name="produtoId">ID do produto atual (para edição)</param>
         /// <returns>JSON indicando se está disponível</returns>
         [HttpGet]
+        [AutorizaPermissao("PRODUTOS_VISUALIZAR", "PRODUTOS_CADASTRAR", "PRODUTOS_EDITAR")]
         public async Task<IActionResult> VerificarCodigoDisponivel(string codigo, int? produtoId)
         {
             if (string.IsNullOrWhiteSpace(codigo))
@@ -306,6 +314,7 @@ namespace SupermercadoEstoque.Web.Controllers
         /// </summary>
         /// <param name="id">ID do produto a ser editado</param>
         /// <returns>View com formulário preenchido ou NotFound</returns>
+        [AutorizaPermissao("PRODUTOS_EDITAR")]
         public async Task<IActionResult> Edit(int? id)
         {
             // Validação: verificar se ID foi fornecido
@@ -337,6 +346,7 @@ namespace SupermercadoEstoque.Web.Controllers
         /// <returns>Redirect para Index se sucesso, View com erros caso contrário</returns>
         [HttpPost]
         [ValidateAntiForgeryToken]
+        [AutorizaPermissao("PRODUTOS_EDITAR")]
         public async Task<IActionResult> Edit(int id, [Bind("Id,Codigo,Nome,Descricao,Categoria,PrecoVenda,PrecoCusto,QuantidadeEstoque,EstoqueMinimo,UnidadeMedida,Ativo,DataCadastro")] Produto produto)
         {
             // Validação: verificar se ID da URL bate com ID do objeto
@@ -384,10 +394,6 @@ namespace SupermercadoEstoque.Web.Controllers
                 //Mensagem de produtos atualizado com sucesso
                 TempData["Sucesso"] = $"Produto '{produto.Nome}' atualizado com sucesso!";
                 return RedirectToAction(nameof(Index));
-
-
-                // Sucesso: retornar para listagem
-                return RedirectToAction(nameof(Index));
             }
 
             // Se houver erros, retorna formulário com erros
@@ -402,6 +408,7 @@ namespace SupermercadoEstoque.Web.Controllers
         /// </summary>
         /// <param name="id">ID do produto a ser excluído</param>
         /// <returns>View de confirmação ou NotFound</returns>
+        [AutorizaPermissao("PRODUTOS_EXCLUIR")]
         public async Task<IActionResult> Delete(int? id)
         {
             // Validação de ID
@@ -431,8 +438,9 @@ namespace SupermercadoEstoque.Web.Controllers
         /// </summary>
         /// <param name="id">ID do produto a ser excluído</param>
         /// <returns>Redirect para Index</returns>
-        [HttpPost, ActionName("Delete")]               // Nome da action diferente do método
+        [HttpPost, ActionName("Delete")]
         [ValidateAntiForgeryToken]
+        [AutorizaPermissao("PRODUTOS_EXCLUIR")]
         public async Task<IActionResult> DeleteConfirmed(int id)
         {
             // Buscar produto a ser "excluído"
@@ -462,6 +470,7 @@ namespace SupermercadoEstoque.Web.Controllers
         /// </summary>
         /// <returns>JSON com o próximo código disponível</returns>
         [HttpGet]
+        [AutorizaPermissao("PRODUTOS_CADASTRAR", "PRODUTOS_EDITAR")]
         public async Task<IActionResult> GerarCodigoInterno()
         {
             // Prefixo padrão para produtos internos (padrão de mercado)
