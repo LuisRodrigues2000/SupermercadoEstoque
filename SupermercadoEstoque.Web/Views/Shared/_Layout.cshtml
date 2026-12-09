@@ -1,4 +1,6 @@
-﻿@inject SupermercadoEstoque.Web.Authorization.ServicoPermissoes ServicoPermissoes
+﻿@inject SupermercadoEstoque.Web.Authorization.IServicoPermissoes ServicoPermissoes
+
+@* Utiliza o mesmo serviço de autorização das actions protegidas. *@
 
 @{
     var permissoesAtuais = await ServicoPermissoes.ObterPermissoesAsync(

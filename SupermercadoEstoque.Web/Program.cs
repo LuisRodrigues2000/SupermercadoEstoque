@@ -61,9 +61,20 @@ builder.Services.AddControllersWithViews(options =>
     options.Filters.Add<PrimeiroAcessoFilter>();
 });
 
-// Registro do filtro de primeiro acesso como serviço
+
+// Registra o filtro responsável pela validação
+// da troca obrigatória de senha no primeiro acesso.
 builder.Services.AddScoped<PrimeiroAcessoFilter>();
+
+// Registra o serviço central de permissões.
+// Sua instância será compartilhada durante a requisição.
 builder.Services.AddScoped<ServicoPermissoes>();
+
+// Vincula a interface à implementação concreta,
+// garantindo que os controllers, filtros e views
+// utilizem a mesma instância do serviço.
+builder.Services.AddScoped<IServicoPermissoes>(services =>
+    services.GetRequiredService<ServicoPermissoes>());
 
 var app = builder.Build();
 
