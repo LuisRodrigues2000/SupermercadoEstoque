@@ -17,17 +17,26 @@ builder.Services.AddDbContext<SupermercadoEstoqueDbContext>(options =>
 // ================================
 // CONFIGURAÇÃO DE AUTENTICAÇÃO
 // ================================
-builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme)
+
+builder.Services.AddAuthentication(
+        CookieAuthenticationDefaults.AuthenticationScheme)
     .AddCookie(options =>
     {
         options.LoginPath = "/Account/Login";
         options.LogoutPath = "/Account/Logout";
         options.AccessDeniedPath = "/Account/AccessDenied";
+
         options.ExpireTimeSpan = TimeSpan.FromHours(8);
         options.SlidingExpiration = true;
+
         options.Cookie.Name = "SupermercadoEstoque.Auth";
         options.Cookie.HttpOnly = true;
-        options.Cookie.SecurePolicy = CookieSecurePolicy.SameAsRequest;
+        options.Cookie.SecurePolicy =
+            CookieSecurePolicy.SameAsRequest;
+
+        // Revalida a sessão a cada requisição autenticada.
+        options.Events.OnValidatePrincipal =
+            ValidadorSessao.ValidarAsync;
     });
 
 builder.Services.AddAuthorization();
@@ -54,8 +63,10 @@ builder.Services.AddControllersWithViews(options =>
 
 // Registro do filtro de primeiro acesso como serviço
 builder.Services.AddScoped<PrimeiroAcessoFilter>();
+builder.Services.AddScoped<ServicoPermissoes>();
 
 var app = builder.Build();
+
 
 // ================================
 // INICIALIZAÇÃO DO BANCO DE DADOS (SEED)

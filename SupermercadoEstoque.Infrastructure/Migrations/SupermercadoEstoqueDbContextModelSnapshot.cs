@@ -109,6 +109,9 @@ namespace SupermercadoEstoque.Infrastructure.Migrations
                         .HasMaxLength(50)
                         .HasColumnType("nvarchar(50)");
 
+                    b.Property<Guid>("VersaoSessao")
+                        .HasColumnType("uniqueidentifier");
+
                     b.HasKey("Id");
 
                     b.HasIndex("Nome")
@@ -124,7 +127,8 @@ namespace SupermercadoEstoque.Infrastructure.Migrations
                             DataCriacao = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified),
                             Descricao = "Acesso total ao sistema",
                             EhSistema = true,
-                            Nome = "Administrador"
+                            Nome = "Administrador",
+                            VersaoSessao = new Guid("00000000-0000-0000-0000-000000000000")
                         },
                         new
                         {
@@ -133,7 +137,8 @@ namespace SupermercadoEstoque.Infrastructure.Migrations
                             DataCriacao = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified),
                             Descricao = "Acesso gerencial",
                             EhSistema = true,
-                            Nome = "Gerente"
+                            Nome = "Gerente",
+                            VersaoSessao = new Guid("00000000-0000-0000-0000-000000000000")
                         },
                         new
                         {
@@ -142,7 +147,8 @@ namespace SupermercadoEstoque.Infrastructure.Migrations
                             DataCriacao = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified),
                             Descricao = "Acesso operacional",
                             EhSistema = true,
-                            Nome = "Operador"
+                            Nome = "Operador",
+                            VersaoSessao = new Guid("00000000-0000-0000-0000-000000000000")
                         },
                         new
                         {
@@ -151,7 +157,8 @@ namespace SupermercadoEstoque.Infrastructure.Migrations
                             DataCriacao = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified),
                             Descricao = "Apenas visualização",
                             EhSistema = true,
-                            Nome = "Consulta"
+                            Nome = "Consulta",
+                            VersaoSessao = new Guid("00000000-0000-0000-0000-000000000000")
                         });
                 });
 
@@ -870,6 +877,9 @@ namespace SupermercadoEstoque.Infrastructure.Migrations
 
                     b.Property<DateTime?>("UltimoAcesso")
                         .HasColumnType("datetime2");
+
+                    b.Property<Guid>("VersaoSessao")
+                        .HasColumnType("uniqueidentifier");
 
                     b.HasKey("Id");
 

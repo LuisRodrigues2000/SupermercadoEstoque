@@ -137,9 +137,13 @@ public class PerfisController : Controller
             return NotFound();
 
         // Atualiza dados básicos
+
         perfil.Nome = viewModel.Nome;
         perfil.Descricao = viewModel.Descricao;
         perfil.Ativo = viewModel.Ativo;
+
+        // Invalida todas as sessões associadas a este perfil.
+        perfil.VersaoSessao = Guid.NewGuid();
 
         // Atualiza permissões - remove as antigas e adiciona as novas
         perfil.PerfilPermissoes.Clear();

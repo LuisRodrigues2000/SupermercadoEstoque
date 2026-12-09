@@ -8,6 +8,7 @@ using SupermercadoEstoque.Infrastructure.Data;
 using SupermercadoEstoque.Infrastructure.Models;
 using SupermercadoEstoque.Web.Models.ViewModels;
 using SupermercadoEstoque.Web.ViewModels;
+using SupermercadoEstoque.Web.Authorization;
 
 namespace SupermercadoEstoque.Web.Controllers
 {
@@ -104,27 +105,60 @@ namespace SupermercadoEstoque.Web.Controllers
                     return View(model);
                 }
 
+
                 // Cria as claims do usuário
                 var claims = new List<Claim>
                 {
-                    new Claim(ClaimTypes.NameIdentifier, usuario.Id.ToString()),
-                    new Claim(ClaimTypes.Name, usuario.Nome),
-                    new Claim(ClaimTypes.Email, usuario.Email),
-                    new Claim(ClaimTypes.Role, usuario.Perfil.Nome),
-                    new Claim("Perfil", usuario.Perfil.Nome),
-                    new Claim("PerfilId", usuario.PerfilId.ToString())
+                    new Claim(
+                        ClaimTypes.NameIdentifier,
+                        usuario.Id.ToString()),
+
+                    new Claim(
+                        ClaimTypes.Name,
+                        usuario.Nome),
+
+                    new Claim(
+                        ClaimTypes.Email,
+                        usuario.Email),
+
+                    new Claim(
+                        ClaimTypes.Role,
+                        usuario.Perfil.Nome),
+
+                    new Claim(
+                        "Perfil",
+                        usuario.Perfil.Nome),
+
+                    new Claim(
+                        "PerfilId",
+                        usuario.PerfilId.ToString()),
+
+                    new Claim(
+                        ValidadorSessao.ClaimVersaoUsuario,
+                        usuario.VersaoSessao.ToString("D")),
+
+                    new Claim(
+                        ValidadorSessao.ClaimVersaoPerfil,
+                        usuario.Perfil.VersaoSessao.ToString("D"))
                 };
 
-                var claimsIdentity = new ClaimsIdentity(claims, CookieAuthenticationDefaults.AuthenticationScheme);
+                // Cria a identidade autenticada
+                var claimsIdentity = new ClaimsIdentity(
+                    claims,
+                    CookieAuthenticationDefaults.AuthenticationScheme);
+
+                // Cria o principal autenticado
                 var claimsPrincipal = new ClaimsPrincipal(claimsIdentity);
 
                 // Configurações do cookie
                 var authProperties = new AuthenticationProperties
                 {
                     IsPersistent = model.LembrarMe,
+
                     ExpiresUtc = model.LembrarMe
                         ? DateTimeOffset.UtcNow.AddDays(30)
                         : DateTimeOffset.UtcNow.AddHours(8),
+
                     AllowRefresh = true
                 };
 
@@ -187,7 +221,12 @@ namespace SupermercadoEstoque.Web.Controllers
         [AllowAnonymous]
         public IActionResult AccessDenied(string? returnUrl = null)
         {
-            ViewBag.ReturnUrl = returnUrl;
+            Response.StatusCode =
+                Microsoft.AspNetCore.Http.StatusCodes.Status403Forbidden;
+
+            ViewBag.ReturnUrl =
+                Url.IsLocalUrl(returnUrl) ? returnUrl : null;
+
             return View();
         }
 
@@ -319,18 +358,31 @@ namespace SupermercadoEstoque.Web.Controllers
                     return View(model);
                 }
 
+
                 // Atualiza a senha
-                usuario.SenhaHash = BCrypt.Net.BCrypt.HashPassword(model.NovaSenha);
+                usuario.SenhaHash =
+                    BCrypt.Net.BCrypt.HashPassword(model.NovaSenha);
+
                 usuario.PrimeiroAcesso = false;
                 usuario.DataAtualizacao = DateTime.Now;
 
+                // Invalida todas as sessões anteriores
+                usuario.VersaoSessao = Guid.NewGuid();
+
                 await _context.SaveChangesAsync();
 
-                _logger.LogInformation("Usuário {Email} alterou a senha com sucesso.", usuario.Email);
+                _logger.LogInformation(
+                    "Usuário {Email} alterou a senha com sucesso.",
+                    usuario.Email);
 
-                TempData["Sucesso"] = "Senha alterada com sucesso!";
+                // Encerra também a sessão atual
+                await HttpContext.SignOutAsync(
+                    CookieAuthenticationDefaults.AuthenticationScheme);
 
-                return RedirectToAction("Index", "Home");
+                TempData["Sucesso"] =
+                    "Senha alterada com sucesso! Entre novamente.";
+
+                return RedirectToAction(nameof(Login));
             }
             catch (Exception ex)
             {

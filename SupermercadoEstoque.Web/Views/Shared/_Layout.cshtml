@@ -1,4 +1,12 @@
-﻿<!DOCTYPE html>
+﻿@inject SupermercadoEstoque.Web.Authorization.ServicoPermissoes ServicoPermissoes
+
+@{
+    var permissoesAtuais = await ServicoPermissoes.ObterPermissoesAsync(
+        User,
+        Context.RequestAborted);
+}
+
+<!DOCTYPE html>
 <html lang="pt-BR">
 <head>
     <meta charset="utf-8" />
@@ -38,22 +46,28 @@
                             </a>
                         </li>
 
-                        <!-- Produtos - Todos -->
-                        <li class="nav-item">
-                            <a class="nav-link" href="@Url.Action("Index", "Produtos")">
-                                <i class="bi bi-box-seam me-1"></i>Produtos
-                            </a>
-                        </li>
+                        <!-- Produtos - Conforme permissões -->
+                        @if (permissoesAtuais.Contains("PRODUTOS_VISUALIZAR"))
+                        {
+                            <li class="nav-item">
+                                <a class="nav-link" href="@Url.Action("Index", "Produtos")">
+                                    <i class="bi bi-box-seam me-1"></i>Produtos
+                                </a>
+                            </li>
+                        }
 
-                        <!-- Movimentações - Todos -->
-                        <li class="nav-item">
-                            <a class="nav-link" asp-controller="Movimentacoes" asp-action="Index">
-                                <i class="bi bi-arrow-left-right me-1"></i>Movimentações
-                            </a>
-                        </li>
+                        <!-- Movimentações - Conforme permissões -->
+                        @if (permissoesAtuais.Contains("MOVIMENTACOES_VISUALIZAR"))
+                        {
+                            <li class="nav-item">
+                                <a class="nav-link" asp-controller="Movimentacoes" asp-action="Index">
+                                    <i class="bi bi-arrow-left-right me-1"></i>Movimentações
+                                </a>
+                            </li>
+                        }
 
-                        <!-- Relatórios - Admin, Gerente, Consulta (com variações internas) -->
-                        @if (PermissaoHelper.TemPerfil(User, Permissoes.Administrador, Permissoes.Gerente, Permissoes.Operador, Permissoes.Consulta))
+                        <!-- Relatórios - Conforme permissão atual -->
+                        @if (permissoesAtuais.Contains("RELATORIOS_VISUALIZAR"))
                         {
                             <!-- Menu Relatórios -->
                             <li class="nav-item dropdown">

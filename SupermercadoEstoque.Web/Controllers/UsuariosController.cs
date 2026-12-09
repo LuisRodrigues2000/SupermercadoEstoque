@@ -250,11 +250,15 @@ namespace SupermercadoEstoque.Web.Controllers
 
             try
             {
+
                 usuario.Nome = model.Nome.Trim();
                 usuario.Email = model.Email.Trim().ToLower();
                 usuario.PerfilId = model.PerfilId;
                 usuario.Ativo = model.Ativo;
                 usuario.DataAtualizacao = DateTime.Now;
+
+                // Invalida as sessões existentes do usuário.
+                usuario.VersaoSessao = Guid.NewGuid();
 
                 await _context.SaveChangesAsync();
 
@@ -353,9 +357,15 @@ namespace SupermercadoEstoque.Web.Controllers
 
             try
             {
-                usuario.SenhaHash = BCrypt.Net.BCrypt.HashPassword(model.NovaSenha);
+
+                usuario.SenhaHash =
+                    BCrypt.Net.BCrypt.HashPassword(model.NovaSenha);
+
                 usuario.PrimeiroAcesso = model.ForcarTrocaSenha;
                 usuario.DataAtualizacao = DateTime.Now;
+
+                // Revoga as sessões autenticadas com a senha anterior.
+                usuario.VersaoSessao = Guid.NewGuid();
 
                 await _context.SaveChangesAsync();
 
@@ -398,8 +408,13 @@ namespace SupermercadoEstoque.Web.Controllers
 
             try
             {
+
                 usuario.Ativo = !usuario.Ativo;
                 usuario.DataAtualizacao = DateTime.Now;
+
+                // Impede que cookies antigos voltem a funcionar
+                // mesmo que o usuário seja reativado posteriormente.
+                usuario.VersaoSessao = Guid.NewGuid();
 
                 await _context.SaveChangesAsync();
 

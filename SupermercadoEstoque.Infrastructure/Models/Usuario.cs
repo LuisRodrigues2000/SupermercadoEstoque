@@ -1,4 +1,5 @@
-﻿using System.ComponentModel.DataAnnotations;
+﻿
+using System.ComponentModel.DataAnnotations;
 using System.ComponentModel.DataAnnotations.Schema;
 
 namespace SupermercadoEstoque.Infrastructure.Models
@@ -21,15 +22,9 @@ namespace SupermercadoEstoque.Infrastructure.Models
         [StringLength(255)]
         public string SenhaHash { get; set; } = string.Empty;
 
-        /// <summary>
-        /// FK para o perfil do usuário
-        /// </summary>
         [Required]
         public int PerfilId { get; set; }
 
-        /// <summary>
-        /// Perfil do usuário (navegação)
-        /// </summary>
         [ForeignKey("PerfilId")]
         public virtual Perfil Perfil { get; set; } = null!;
 
@@ -37,15 +32,17 @@ namespace SupermercadoEstoque.Infrastructure.Models
 
         public bool PrimeiroAcesso { get; set; } = true;
 
+        public Guid VersaoSessao { get; set; } = Guid.Empty;
+
         public DateTime DataCriacao { get; set; } = DateTime.Now;
 
         public DateTime? DataAtualizacao { get; set; }
 
         public DateTime? UltimoAcesso { get; set; }
 
-        /// <summary>
-        /// Movimentações realizadas pelo usuário
-        /// </summary>
-        public virtual ICollection<MovimentacaoEstoque> MovimentacoesEstoque { get; set; } = new List<MovimentacaoEstoque>();
+        public virtual ICollection<MovimentacaoEstoque>
+            MovimentacoesEstoque
+        { get; set; }
+            = new List<MovimentacaoEstoque>();
     }
 }

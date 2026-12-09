@@ -133,7 +133,7 @@ namespace SupermercadoEstoque.Web.Controllers
         /// Pré-preenche campos com valores padrão sensatos
         /// </summary>
         /// <returns>View com formulário de criação</returns>
-        [AutorizaPermissao("PRODUTOS_CADASTRAR")]
+        [AutorizaPermissao("Produtos.Criar")]
         public IActionResult Create()
         {
             // Criar novo objeto Produto com valores padrão
@@ -160,7 +160,7 @@ namespace SupermercadoEstoque.Web.Controllers
         /// <returns>Redirect para Index se sucesso, ou View com erros</returns>
         [HttpPost]
         [ValidateAntiForgeryToken]
-        [AutorizaPermissao("PRODUTOS_CADASTRAR")]
+        [AutorizaPermissao("Produtos.Criar")]
         public async Task<IActionResult> Create(
             string Codigo,
             string Nome,

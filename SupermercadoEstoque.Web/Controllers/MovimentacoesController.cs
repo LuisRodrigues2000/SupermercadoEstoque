@@ -112,7 +112,13 @@ namespace SupermercadoEstoque.Web.Controllers
         /// </summary>
         /// <param name="produtoId">ID do produto pré-selecionado (opcional)</param>
         /// <returns>View com formulário</returns>
-        [AutorizaPermissao("MOVIMENTACOES_ENTRADA", "MOVIMENTACOES_SAIDA")]
+
+        [HttpGet]
+        [AutorizaPermissao("MOVIMENTACOES_VISUALIZAR")]
+        [AutorizaPermissao("Estoque.Entrada")]
+        [AutorizaPermissao("Estoque.Saida")]
+        [AutorizaPermissao("Estoque.Ajustar")]
+        [AutorizaPermissao("Produtos.VerPrecoCusto")]
         public async Task<IActionResult> Create(int? produtoId)
         {
             var viewModel = new MovimentacaoEstoqueViewModel();
@@ -146,7 +152,11 @@ namespace SupermercadoEstoque.Web.Controllers
         /// <returns>Redirect para Index se sucesso, View com erros caso contrário</returns>
         [HttpPost]
         [ValidateAntiForgeryToken]
-        [AutorizaPermissao("MOVIMENTACOES_ENTRADA", "MOVIMENTACOES_SAIDA")]
+        [AutorizaPermissao("MOVIMENTACOES_VISUALIZAR")]
+        [AutorizaPermissao("Estoque.Entrada")]
+        [AutorizaPermissao("Estoque.Saida")]
+        [AutorizaPermissao("Estoque.Ajustar")]
+        [AutorizaPermissao("Produtos.VerPrecoCusto")]
         public async Task<IActionResult> Create(MovimentacaoEstoqueViewModel viewModel)
         {
             // ================================
