@@ -1,4 +1,4 @@
-﻿
+
 using System.ComponentModel.DataAnnotations;
 using System.ComponentModel.DataAnnotations.Schema;
 
@@ -29,6 +29,10 @@ namespace SupermercadoEstoque.Infrastructure.Models
         public virtual Perfil Perfil { get; set; } = null!;
 
         public bool Ativo { get; set; } = true;
+
+        /// <summary>Instante UTC de arquivamento; nulo para contas não arquivadas.</summary>
+        /// <remarks>Uma conta arquivada deve permanecer inativa. O histórico e o e-mail são preservados.</remarks>
+        public DateTime? DataArquivamentoUtc { get; set; }
 
         public bool PrimeiroAcesso { get; set; } = true;
 

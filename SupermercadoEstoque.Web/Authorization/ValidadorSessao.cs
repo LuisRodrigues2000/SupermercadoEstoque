@@ -1,4 +1,4 @@
-﻿
+
 using System.Security.Claims;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
@@ -53,6 +53,7 @@ namespace SupermercadoEstoque.Web.Authorization
                 .Select(u => new
                 {
                     u.Ativo,
+                    u.DataArquivamentoUtc,
                     u.PerfilId,
                     u.VersaoSessao,
                     PerfilAtivo = u.Perfil.Ativo,
@@ -63,6 +64,7 @@ namespace SupermercadoEstoque.Web.Authorization
 
             if (usuario == null ||
                 !usuario.Ativo ||
+                usuario.DataArquivamentoUtc != null ||
                 !usuario.PerfilAtivo ||
                 usuario.PerfilId != perfilId ||
                 usuario.VersaoSessao != versaoUsuario ||

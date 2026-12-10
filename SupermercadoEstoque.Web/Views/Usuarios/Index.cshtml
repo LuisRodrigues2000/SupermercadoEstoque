@@ -6,7 +6,8 @@
     var filtro = ViewBag.Filtro as string ?? "";
     var perfilIdSelecionado = ViewBag.PerfilIdSelecionado as int?;
     var ativoSelecionado = ViewBag.AtivoSelecionado as bool?;
-    var podeCriar = ViewBag.PodeCriar is true;
+    var arquivados = ViewBag.Arquivados is true;
+    var podeCriar = ViewBag.PodeCriar is true && !arquivados;
     var editaveis = ViewBag.Editaveis as HashSet<int> ?? new HashSet<int>();
     var redefiniveis = ViewBag.Redefiniveis as HashSet<int> ?? new HashSet<int>();
 }
@@ -49,6 +50,12 @@
         </div>
     }
 
+    <!-- Navegação entre cadastros correntes e contas arquivadas. -->
+    <div class="mb-3 d-flex gap-2">
+        <a asp-action="Index" class="btn @(arquivados ? "btn-outline-secondary" : "btn-secondary")">Usuários</a>
+        <a asp-action="Index" asp-route-arquivados="true" class="btn @(arquivados ? "btn-secondary" : "btn-outline-secondary")">Arquivados</a>
+    </div>
+
     <!-- Card de Filtros -->
     <div class="card shadow-sm mb-4">
         <div class="card-header bg-white py-3">
@@ -58,6 +65,7 @@
         </div>
         <div class="card-body">
             <form method="get" asp-action="Index">
+                <input type="hidden" name="arquivados" value="@(arquivados ? "true" : "false")" />
                 <div class="row g-3 align-items-end">
                     <div class="col-md-4">
                         <label class="form-label">
@@ -79,7 +87,7 @@
                         <label class="form-label">
                             <i class="bi bi-toggle-on me-1"></i>Status
                         </label>
-                        <select name="ativo" class="form-select">
+                        <select name="ativo" class="form-select" disabled="@arquivados">
                             <option value="" selected="@(!ativoSelecionado.HasValue)">Todos</option>
                             <option value="true" selected="@(ativoSelecionado == true)">Ativos</option>
                             <option value="false" selected="@(ativoSelecionado == false)">Inativos</option>
@@ -90,7 +98,7 @@
                             <button type="submit" class="btn btn-primary flex-grow-1">
                                 <i class="bi bi-search me-1"></i>Filtrar
                             </button>
-                            <a href="@Url.Action("Index")" class="btn btn-outline-secondary" title="Limpar filtros">
+                            <a href="@Url.Action("Index", new { arquivados })" class="btn btn-outline-secondary" title="Limpar filtros">
                                 <i class="bi bi-x-lg"></i>
                             </a>
                         </div>
@@ -164,7 +172,11 @@
                                         <span class="badge bg-info">@usuario.PerfilNome</span>
                                     </td>
                                     <td class="align-middle">
-                                        @if (usuario.Ativo)
+                                        @if (usuario.DataArquivamentoUtc.HasValue)
+                                        {
+                                            <span class="badge bg-secondary">Arquivado</span>
+                                        }
+                                        else if (usuario.Ativo)
                                         {
                                             <span class="badge bg-success">
                                                 <i class="bi bi-check-circle me-1"></i>Ativo
@@ -222,7 +234,7 @@
                     <p class="text-muted mt-2">Nenhum usuário encontrado.</p>
                     @if (!string.IsNullOrEmpty(filtro) || perfilIdSelecionado.HasValue || ativoSelecionado.HasValue)
                     {
-                        <a href="@Url.Action("Index")" class="btn btn-outline-secondary me-2">
+                        <a href="@Url.Action("Index", new { arquivados })" class="btn btn-outline-secondary me-2">
                             <i class="bi bi-x-lg me-1"></i>Limpar Filtros
                         </a>
                     }

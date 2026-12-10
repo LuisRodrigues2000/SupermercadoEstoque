@@ -75,6 +75,12 @@ public static class CodigosPermissao
         public const string Desativar = "Usuarios.Desativar";
         /// <summary>Alterar Permissões.</summary>
         public const string AlterarPermissoes = "Usuarios.AlterarPermissoes";
+        /// <summary>Arquivar contas operacionais e suspender acesso.</summary>
+        public const string Arquivar = "Usuarios.Arquivar";
+        /// <summary>Desarquivar contas sem reativar o acesso.</summary>
+        public const string Desarquivar = "Usuarios.Desarquivar";
+        /// <summary>Excluir definitivamente contas elegíveis sem histórico.</summary>
+        public const string Excluir = "Usuarios.Excluir";
     }
 
     /// <summary>Permissões do módulo Perfis.</summary>
@@ -134,5 +140,8 @@ public static class CodigosPermissao
         [27] = Configuracoes.Acessar,
         [28] = Configuracoes.Backup,
         [29] = Configuracoes.Logs,
+        [30] = Usuarios.Arquivar,
+        [31] = Usuarios.Desarquivar,
+        [32] = Usuarios.Excluir,
     };
 }

@@ -1,3 +1,4 @@
+using System.Security.Claims;
 using SupermercadoEstoque.Infrastructure.Authorization;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -265,6 +266,13 @@ namespace SupermercadoEstoque.Web.Controllers
             // ================================
             // CRIAR REGISTRO DE MOVIMENTAÇÃO
             // ================================
+            // O ID vem da identidade autenticada, nunca do formulário. Preservamos
+            // o nome histórico já utilizado pelos relatórios e vinculamos o autor real.
+            if (!int.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier), out var usuarioId) ||
+                usuarioId <= 0 || !await _context.Usuarios.AnyAsync(u => u.Id == usuarioId &&
+                    u.Ativo && u.DataArquivamentoUtc == null && u.Perfil.Ativo))
+                return Challenge();
+
             var movimentacao = new MovimentacaoEstoque
             {
                 ProdutoId = viewModel.ProdutoId,
@@ -275,6 +283,7 @@ namespace SupermercadoEstoque.Web.Controllers
                 NumeroDocumento = viewModel.NumeroDocumento ?? string.Empty,
                 PrecoUnitario = viewModel.PrecoUnitario ?? 0,
                 DataMovimentacao = DateTime.Now,
+                UsuarioId = usuarioId,
                 UsuarioResponsavel = User.Identity?.Name ?? "Sistema",
                 EstoqueAnterior = estoqueAnterior,
                 EstoqueAtual = novoEstoque

@@ -24,9 +24,9 @@ public sealed class CatalogoPermissoesTests
         var modelo = db.GetService<IDesignTimeModel>().Model;
         var seed = modelo.FindEntityType(typeof(Permissao))!.GetSeedData();
         var catalogo = CodigosPermissao.ObterCatalogo();
-        Assert.Equal(29, catalogo.Count);
-        Assert.Equal(29, seed.Count());
-        Assert.Equal(29, catalogo.Values.Distinct(StringComparer.Ordinal).Count());
+        Assert.Equal(32, catalogo.Count);
+        Assert.Equal(32, seed.Count());
+        Assert.Equal(32, catalogo.Values.Distinct(StringComparer.Ordinal).Count());
         foreach (var registro in seed)
             Assert.Equal(catalogo[(int)registro["Id"]!], (string)registro["Codigo"]!);
         var grants = modelo.FindEntityType(typeof(PerfilPermissao))!.GetSeedData().ToArray();

@@ -1,4 +1,4 @@
-﻿using System.ComponentModel.DataAnnotations;
+using System.ComponentModel.DataAnnotations;
 
 namespace SupermercadoEstoque.Web.ViewModels
 {
@@ -59,6 +59,9 @@ namespace SupermercadoEstoque.Web.ViewModels
         public DateTime DataCriacao { get; set; }
         public DateTime? UltimoAcesso { get; set; }
         public bool PrimeiroAcesso { get; set; }
+
+        /// <summary>Data UTC de arquivamento para exibição, nunca recebida como alteração.</summary>
+        public DateTime? DataArquivamentoUtc { get; set; }
     }
 
     /// <summary>

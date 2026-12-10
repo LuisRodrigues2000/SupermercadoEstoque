@@ -13,7 +13,7 @@ using R = SupermercadoEstoque.Web.Authorization.RegrasAdministrativas;
 namespace SupermercadoEstoque.Web.Controllers;
 
 /// <summary>Gerencia usuários por operação e valida os privilégios do alvo e do destino.</summary>
-/// <remarks>Todos os POSTs são serializados pelo filtro administrativo. Não há exclusão física de usuários.</remarks>
+/// <remarks>Todos os POSTs são serializados pelo filtro administrativo. O ciclo de vida preserva o histórico e permite exclusão física somente de contas elegíveis.</remarks>
 [Authorize]
 [AutorizaPermissao(R.UsuariosVisualizar)]
 [TypeFilter(typeof(TransacaoAdministrativaFilter))]
@@ -36,35 +36,39 @@ public class UsuariosController : Controller
     /// <param name="filtro">Texto de busca opcional.</param>
     /// <param name="perfilId">Perfil opcional.</param>
     /// <param name="ativo">Estado opcional.</param>
+    /// <param name="arquivados">Exibe exclusivamente contas arquivadas quando verdadeiro.</param>
     /// <returns>Listagem autorizada.</returns>
     [HttpGet]
-    public async Task<IActionResult> Index(string? filtro, int? perfilId, bool? ativo)
+    public async Task<IActionResult> Index(string? filtro, int? perfilId, bool? ativo, bool arquivados = false)
     {
         var ator = await _seguranca.ObterAtorAsync(User, Ct);
         if (ator is null) return Challenge();
         var perfis = await _seguranca.ObterPerfisAsync(Ct);
-        var query = _context.Usuarios.AsNoTracking().AsQueryable();
+        var query = _context.Usuarios.AsNoTracking().Where(u => arquivados
+            ? u.DataArquivamentoUtc != null : u.DataArquivamentoUtc == null);
         if (!string.IsNullOrWhiteSpace(filtro))
         {
             var texto = filtro.Trim().ToLowerInvariant();
             query = query.Where(u => u.Nome.ToLower().Contains(texto) || u.Email.ToLower().Contains(texto));
         }
         if (perfilId.HasValue) query = query.Where(u => u.PerfilId == perfilId.Value);
-        if (ativo.HasValue) query = query.Where(u => u.Ativo == ativo.Value);
+        if (!arquivados && ativo.HasValue) query = query.Where(u => u.Ativo == ativo.Value);
         var usuarios = await query.OrderBy(u => u.Nome).Select(u => new UsuarioListViewModel
         {
             Id = u.Id, Nome = u.Nome, Email = u.Email, PerfilId = u.PerfilId,
             PerfilNome = u.Perfil.Nome, Ativo = u.Ativo, DataCriacao = u.DataCriacao,
-            UltimoAcesso = u.UltimoAcesso, PrimeiroAcesso = u.PrimeiroAcesso
+            UltimoAcesso = u.UltimoAcesso, PrimeiroAcesso = u.PrimeiroAcesso,
+            DataArquivamentoUtc = u.DataArquivamentoUtc
         }).ToListAsync(Ct);
+        ViewBag.Arquivados = arquivados;
         ViewBag.Filtro = filtro;
         ViewBag.PerfilIdSelecionado = perfilId;
         ViewBag.AtivoSelecionado = ativo;
         ViewBag.Perfis = new SelectList(perfis.Values.OrderBy(p => p.Nome), "Id", "Nome", perfilId);
         ViewBag.PodeCriar = ator.Tem(R.UsuariosCriar) && ator.Tem(R.AlterarPermissoes);
-        ViewBag.Editaveis = usuarios.Where(u => ator.Tem(R.UsuariosEditar) &&
+        ViewBag.Editaveis = usuarios.Where(u => u.DataArquivamentoUtc == null && ator.Tem(R.UsuariosEditar) &&
             perfis.TryGetValue(u.PerfilId, out var p) && R.PodeGerenciar(ator, p)).Select(u => u.Id).ToHashSet();
-        ViewBag.Redefiniveis = usuarios.Where(u => u.Id != ator.UsuarioId && PodeRedefinir(ator) &&
+        ViewBag.Redefiniveis = usuarios.Where(u => u.DataArquivamentoUtc == null && u.Id != ator.UsuarioId && PodeRedefinir(ator) &&
             perfis.TryGetValue(u.PerfilId, out var p) && R.PodeGerenciar(ator, p)).Select(u => u.Id).ToHashSet();
         return View(usuarios);
     }
@@ -131,7 +135,7 @@ public class UsuariosController : Controller
         var u = await _context.Usuarios.AsNoTracking().SingleOrDefaultAsync(u => u.Id == id, Ct);
         if (u is null) return NotFound();
         var perfis = await _seguranca.ObterPerfisAsync(Ct);
-        if (!PodeGerenciar(ator, u, perfis)) return Forbid();
+        if (u.DataArquivamentoUtc != null || !PodeGerenciar(ator, u, perfis)) return Forbid();
         PrepararFormulario(ator, perfis, u.PerfilId, u);
         return View(new EditarUsuarioViewModel { Id = u.Id, Nome = u.Nome, Email = u.Email,
             PerfilId = u.PerfilId, Ativo = u.Ativo, DataCriacao = u.DataCriacao, UltimoAcesso = u.UltimoAcesso });
@@ -152,7 +156,7 @@ public class UsuariosController : Controller
         var u = await _context.Usuarios.SingleOrDefaultAsync(u => u.Id == id, Ct);
         if (u is null) return NotFound();
         var perfis = await _seguranca.ObterPerfisAsync(Ct);
-        if (!PodeGerenciar(ator, u, perfis)) return Forbid();
+        if (u.DataArquivamentoUtc != null || !PodeGerenciar(ator, u, perfis)) return Forbid();
         if (!R.MudancaPropriaPermitida(ator, id, u.PerfilId, model.PerfilId, model.Ativo)) return Forbid();
         var mudouPerfil = u.PerfilId != model.PerfilId;
         var reativando = !u.Ativo && model.Ativo;
@@ -198,13 +202,19 @@ public class UsuariosController : Controller
         var u = await _context.Usuarios.AsNoTracking().Include(u => u.Perfil).SingleOrDefaultAsync(u => u.Id == id, Ct);
         if (u is null) return NotFound();
         var perfis = await _seguranca.ObterPerfisAsync(Ct);
-        var gerenciavel = PodeGerenciar(ator, u, perfis);
+        var gerenciavel = u.DataArquivamentoUtc == null && PodeGerenciar(ator, u, perfis);
         ViewBag.PodeEditar = gerenciavel && ator.Tem(R.UsuariosEditar);
         ViewBag.PodeRedefinir = gerenciavel && id != ator.UsuarioId && PodeRedefinir(ator);
         ViewBag.PodeAlternar = PodeAlternarStatus(ator, u, perfis);
+        ViewBag.PodeArquivar = u.DataArquivamentoUtc == null && PodeCiclo(ator, u, perfis, R.UsuariosArquivar);
+        ViewBag.PodeDesarquivar = u.DataArquivamentoUtc != null && PodeCiclo(ator, u, perfis, R.UsuariosDesarquivar);
+        var podeExcluir = PodeCiclo(ator, u, perfis, R.UsuariosExcluir);
+        ViewBag.PodeExcluir = podeExcluir && await ElegiveisExclusao(id).AnyAsync(Ct);
+        ViewBag.ExclusaoIndisponivel = podeExcluir && !(ViewBag.PodeExcluir is true);
         return View(new UsuarioListViewModel { Id = u.Id, Nome = u.Nome, Email = u.Email,
             PerfilId = u.PerfilId, PerfilNome = u.Perfil.Nome, Ativo = u.Ativo,
-            DataCriacao = u.DataCriacao, UltimoAcesso = u.UltimoAcesso, PrimeiroAcesso = u.PrimeiroAcesso });
+            DataCriacao = u.DataCriacao, UltimoAcesso = u.UltimoAcesso, PrimeiroAcesso = u.PrimeiroAcesso,
+            DataArquivamentoUtc = u.DataArquivamentoUtc });
     }
 
     /// <summary>Exibe a redefinição administrativa de senha de outra conta gerenciável.</summary>
@@ -219,7 +229,7 @@ public class UsuariosController : Controller
         if (ator is null) return Challenge();
         var u = await _context.Usuarios.AsNoTracking().SingleOrDefaultAsync(u => u.Id == id, Ct);
         if (u is null) return NotFound();
-        if (id == ator.UsuarioId || !PodeGerenciar(ator, u, await _seguranca.ObterPerfisAsync(Ct))) return Forbid();
+        if (u.DataArquivamentoUtc != null || id == ator.UsuarioId || !PodeGerenciar(ator, u, await _seguranca.ObterPerfisAsync(Ct))) return Forbid();
         return View(new RedefinirSenhaViewModel { Id = id, Nome = u.Nome, Email = u.Email, ForcarTrocaSenha = true });
     }
 
@@ -238,7 +248,7 @@ public class UsuariosController : Controller
         if (ator is null) return Challenge();
         var u = await _context.Usuarios.SingleOrDefaultAsync(u => u.Id == id, Ct);
         if (u is null) return NotFound();
-        if (id == ator.UsuarioId || !PodeGerenciar(ator, u, await _seguranca.ObterPerfisAsync(Ct))) return Forbid();
+        if (u.DataArquivamentoUtc != null || id == ator.UsuarioId || !PodeGerenciar(ator, u, await _seguranca.ObterPerfisAsync(Ct))) return Forbid();
         model.Nome = u.Nome; model.Email = u.Email; model.ForcarTrocaSenha = true;
         ModelState.Remove(nameof(model.Nome)); ModelState.Remove(nameof(model.Email));
         ModelState.Remove(nameof(model.ForcarTrocaSenha));
@@ -282,6 +292,99 @@ public class UsuariosController : Controller
         return RedirectToAction(nameof(Index));
     }
 
+    /// <summary>Arquiva uma conta gerenciável, bloqueia seu acesso e revoga sessões anteriores.</summary>
+    /// <param name="id">Identificador da rota.</param>
+    /// <returns>Redirecionamento, negativa ou conflito de estado.</returns>
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    [AutorizaPermissao(R.UsuariosArquivar)]
+    public async Task<IActionResult> Arquivar([FromRoute] int id)
+    {
+        var ator = await _seguranca.ObterAtorAsync(User, Ct);
+        if (ator is null) return Challenge();
+        var u = await _context.Usuarios.SingleOrDefaultAsync(x => x.Id == id, Ct);
+        if (u is null) return NotFound();
+        if (!PodeCiclo(ator, u, await _seguranca.ObterPerfisAsync(Ct), R.UsuariosArquivar)) return Forbid();
+        if (u.DataArquivamentoUtc != null) return Conflict("Esta conta já está arquivada.");
+        // Arquivar implica suspender acesso, sem apagar vínculos ou credenciais.
+        u.Ativo = false;
+        u.DataArquivamentoUtc = DateTime.UtcNow;
+        u.DataAtualizacao = DateTime.Now;
+        u.VersaoSessao = Guid.NewGuid();
+        await _context.SaveChangesAsync(Ct);
+        _logger.LogInformation("Arquivamento de usuário {UsuarioId} solicitado por {AtorId}.", id, ator.UsuarioId);
+        TempData["Sucesso"] = "Conta arquivada. O histórico foi preservado.";
+        return RedirectToAction(nameof(Index));
+    }
+
+    /// <summary>Restaura a visibilidade de uma conta, mantendo-a inativa.</summary>
+    /// <param name="id">Identificador da rota.</param>
+    /// <returns>Redirecionamento, negativa ou conflito de estado.</returns>
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    [AutorizaPermissao(R.UsuariosDesarquivar)]
+    public async Task<IActionResult> Desarquivar([FromRoute] int id)
+    {
+        var ator = await _seguranca.ObterAtorAsync(User, Ct);
+        if (ator is null) return Challenge();
+        var u = await _context.Usuarios.SingleOrDefaultAsync(x => x.Id == id, Ct);
+        if (u is null) return NotFound();
+        if (!PodeCiclo(ator, u, await _seguranca.ObterPerfisAsync(Ct), R.UsuariosDesarquivar)) return Forbid();
+        if (u.DataArquivamentoUtc == null) return Conflict("Esta conta não está arquivada.");
+        // A reativação é uma ação separada e continua exigindo perfil ativo.
+        u.DataArquivamentoUtc = null;
+        u.Ativo = false;
+        u.DataAtualizacao = DateTime.Now;
+        u.VersaoSessao = Guid.NewGuid();
+        await _context.SaveChangesAsync(Ct);
+        _logger.LogInformation("Desarquivamento de usuário {UsuarioId} solicitado por {AtorId}.", id, ator.UsuarioId);
+        TempData["Sucesso"] = "Conta desarquivada. Ela permanece inativa até ser reativada.";
+        return RedirectToAction(nameof(Details), new { id });
+    }
+
+    /// <summary>Exclui definitivamente uma conta que nunca acessou o sistema e não possui histórico identificado.</summary>
+    /// <param name="id">Identificador da rota.</param>
+    /// <returns>Redirecionamento, negativa ou conflito quando a conta não é elegível.</returns>
+    /// <remarks>O DELETE condicional revalida a elegibilidade no banco, inclusive contra um login concorrente.
+    /// A chave estrangeira sem cascata protege os vínculos históricos mesmo contra escritas externas.</remarks>
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    [AutorizaPermissao(R.UsuariosExcluir)]
+    public async Task<IActionResult> Excluir([FromRoute] int id)
+    {
+        var ator = await _seguranca.ObterAtorAsync(User, Ct);
+        if (ator is null) return Challenge();
+        var u = await _context.Usuarios.AsNoTracking().SingleOrDefaultAsync(x => x.Id == id, Ct);
+        if (u is null) return NotFound();
+        if (!PodeCiclo(ator, u, await _seguranca.ObterPerfisAsync(Ct), R.UsuariosExcluir)) return Forbid();
+        // Não usar um Remove baseado em uma leitura antiga. O predicado é avaliado
+        // no próprio DELETE, que participa da transação administrativa existente.
+        var removidos = await ElegiveisExclusao(id).ExecuteDeleteAsync(Ct);
+        if (removidos != 1)
+            return Conflict("Esta conta possui histórico, já acessou o sistema ou não pode mais ser excluída. Utilize o arquivamento.");
+        _logger.LogInformation("Exclusão definitiva de usuário {UsuarioId} solicitada por {AtorId}.", id, ator.UsuarioId);
+        TempData["Sucesso"] = "Conta excluída definitivamente.";
+        return RedirectToAction(nameof(Index));
+    }
+
+    /// <summary>Verifica o mesmo limite de delegação para botões e POSTs de ciclo de vida.</summary>
+    /// <param name="ator">Responsável autenticado.</param>
+    /// <param name="u">Conta-alvo consultada no servidor.</param>
+    /// <param name="perfis">Perfis persistidos.</param>
+    /// <param name="codigo">Autorização específica.</param>
+    /// <returns>Verdadeiro quando a operação pode alcançar o alvo.</returns>
+    private static bool PodeCiclo(AtorAdministrativo ator, Usuario u,
+        Dictionary<int, PerfilAdministrativo> perfis, string codigo) =>
+        perfis.TryGetValue(u.PerfilId, out var perfil) && CicloVidaUsuarios.PodeOperar(ator, u, perfil, codigo);
+
+    /// <summary>Compõe a consulta conservadora de exclusão, incluindo registros legados sem ID.</summary>
+    /// <param name="id">Identificador do alvo previamente autorizado.</param>
+    /// <returns>Consulta reutilizada para a interface e a exclusão condicional.</returns>
+    private IQueryable<Usuario> ElegiveisExclusao(int id) => _context.Usuarios
+        .Where(CicloVidaUsuarios.ElegibilidadeBasica(id))
+        .Where(u => !_context.MovimentacoesEstoque.Any(m => m.UsuarioId == null &&
+            m.UsuarioResponsavel.Trim().ToLower() == u.Nome.Trim().ToLower()));
+
     // A interface nunca decide privilégios: essas mesmas regras são repetidas no POST.
     private static bool PodeRedefinir(AtorAdministrativo ator) => ator.Tem(R.UsuariosEditar) && ator.Tem(R.AlterarPermissoes);
     private static bool PodeGerenciar(AtorAdministrativo ator, Usuario u, Dictionary<int, PerfilAdministrativo> perfis) =>
@@ -295,7 +398,7 @@ public class UsuariosController : Controller
     /// <remarks>Suspender uma conta vinculada a perfil inativo é permitido; reativá-la exige perfil ativo.</remarks>
     private static bool PodeAlternarStatus(AtorAdministrativo ator, Usuario u,
         Dictionary<int, PerfilAdministrativo> perfis) =>
-        u.Id != ator.UsuarioId && ator.Tem(R.UsuariosDesativar) &&
+        u.DataArquivamentoUtc == null && u.Id != ator.UsuarioId && ator.Tem(R.UsuariosDesativar) &&
         PodeGerenciar(ator, u, perfis) &&
         (u.Ativo || (perfis.TryGetValue(u.PerfilId, out var destino) && R.PodeAtribuir(ator, destino)));
 

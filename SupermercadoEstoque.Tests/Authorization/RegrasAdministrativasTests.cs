@@ -16,7 +16,8 @@ public sealed class RegrasAdministrativasTests
         new(id, nome, ativo, sistema, codigos.ToHashSet(StringComparer.Ordinal));
     private static PerfilAdministrativo Admin(params string[] adicionais) => Perfil(1, "Administrador", true, true,
         new[] { R.UsuariosVisualizar, R.UsuariosCriar, R.UsuariosEditar, R.UsuariosDesativar, R.AlterarPermissoes,
-            R.PerfisVisualizar, R.PerfisCriar, R.PerfisEditar, R.PerfisExcluir }.Concat(adicionais).ToArray());
+            R.PerfisVisualizar, R.PerfisCriar, R.PerfisEditar, R.PerfisExcluir,
+            R.UsuariosArquivar, R.UsuariosDesarquivar, R.UsuariosExcluir }.Concat(adicionais).ToArray());
     private static AtorAdministrativo Delegado() => new(50, Perfil(10, "Supervisor teste", false, true,
         R.UsuariosVisualizar, R.UsuariosEditar, R.AlterarPermissoes, R.PerfisVisualizar, R.PerfisEditar, "Produtos.Visualizar"));
 
@@ -72,6 +73,9 @@ public sealed class RegrasAdministrativasTests
     [InlineData(R.UsuariosCriar)]
     [InlineData(R.UsuariosEditar)]
     [InlineData(R.UsuariosDesativar)]
+    [InlineData(R.UsuariosArquivar)]
+    [InlineData(R.UsuariosDesarquivar)]
+    [InlineData(R.UsuariosExcluir)]
     [InlineData(R.AlterarPermissoes)]
     [InlineData(R.PerfisCriar)]
     [InlineData(R.PerfisEditar)]
@@ -172,7 +176,7 @@ public sealed class RegrasAdministrativasTests
     public void NomesDeSistemaSaoReservados(string nome) => Assert.True(R.NomeReservado(nome));
     /// <summary>Garante que todos os POSTs administrativos conhecidos declaram antiforgery e autorização.</summary>
     [Theory]
-    [InlineData(typeof(UsuariosController), 4)] [InlineData(typeof(PerfisController), 3)]
+    [InlineData(typeof(UsuariosController), 7)] [InlineData(typeof(PerfisController), 3)]
     public void PostsAdministrativosTemProtecoes(Type tipo, int quantidade)
     {
         Assert.NotEmpty(tipo.GetCustomAttributes<AutorizaPermissaoAttribute>());

@@ -45,6 +45,12 @@ public static class RegrasAdministrativas
     public const string UsuariosEditar = CodigosPermissao.Usuarios.Editar;
     /// <summary>Alteração de status de usuários.</summary>
     public const string UsuariosDesativar = CodigosPermissao.Usuarios.Desativar;
+    /// <summary>Arquivamento de usuários.</summary>
+    public const string UsuariosArquivar = CodigosPermissao.Usuarios.Arquivar;
+    /// <summary>Recuperação de contas arquivadas.</summary>
+    public const string UsuariosDesarquivar = CodigosPermissao.Usuarios.Desarquivar;
+    /// <summary>Exclusão definitiva condicional.</summary>
+    public const string UsuariosExcluir = CodigosPermissao.Usuarios.Excluir;
     /// <summary>Delegação de concessões administrativas.</summary>
     public const string AlterarPermissoes = CodigosPermissao.Usuarios.AlterarPermissoes;
     /// <summary>Consulta de perfis.</summary>
@@ -59,7 +65,8 @@ public static class RegrasAdministrativas
     private static readonly string[] CodigosRecuperacao =
     {
         UsuariosVisualizar, UsuariosCriar, UsuariosEditar, UsuariosDesativar,
-        AlterarPermissoes, PerfisVisualizar, PerfisCriar, PerfisEditar, PerfisExcluir
+        AlterarPermissoes, PerfisVisualizar, PerfisCriar, PerfisEditar, PerfisExcluir,
+        UsuariosArquivar, UsuariosDesarquivar, UsuariosExcluir
     };
 
     /// <summary>Reconhece os nomes reservados para os perfis iniciais do sistema.</summary>
@@ -196,11 +203,11 @@ public sealed class SegurancaAdministrativa
 
         // Reconsulta após adquirir a trava: uma requisição em espera pode ter sido revogada.
         var u = await _db.Usuarios.AsNoTracking().Where(u => u.Id == id)
-            .Select(u => new { u.Ativo, u.PrimeiroAcesso, u.PerfilId, u.VersaoSessao,
+            .Select(u => new { u.Ativo, u.DataArquivamentoUtc, u.PrimeiroAcesso, u.PerfilId, u.VersaoSessao,
                 Nome = u.Perfil.Nome, PerfilAtivo = u.Perfil.Ativo,
                 u.Perfil.EhSistema, VersaoPerfil = u.Perfil.VersaoSessao })
             .SingleOrDefaultAsync(ct);
-        if (u is null || !u.Ativo || !u.PerfilAtivo || u.PrimeiroAcesso ||
+        if (u is null || !u.Ativo || u.DataArquivamentoUtc != null || !u.PerfilAtivo || u.PrimeiroAcesso ||
             u.PerfilId != perfilId || u.VersaoSessao != vu || u.VersaoPerfil != vp)
             return null;
         var codigos = await _permissoes.ObterPermissoesAsync(principal, ct);
@@ -228,6 +235,6 @@ public sealed class SegurancaAdministrativa
         var perfis = await ObterPerfisAsync(ct);
         return perfis.TryGetValue(RegrasAdministrativas.PerfilAdministradorId, out var perfil) &&
             RegrasAdministrativas.AdministradorLegitimo(perfil) &&
-            await _db.Usuarios.AsNoTracking().AnyAsync(u => u.Ativo && u.PerfilId == perfil.Id, ct);
+            await _db.Usuarios.AsNoTracking().AnyAsync(u => u.Ativo && u.DataArquivamentoUtc == null && u.PerfilId == perfil.Id, ct);
     }
 }

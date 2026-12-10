@@ -8,6 +8,9 @@ using Microsoft.AspNetCore.Mvc.ViewFeatures;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Infrastructure;
+using Microsoft.EntityFrameworkCore.Migrations;
+using SupermercadoEstoque.Infrastructure.Models.Enums;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Abstractions;
 using SupermercadoEstoque.Infrastructure.Data;
@@ -530,6 +533,316 @@ public sealed class AdministracaoSqlServerTests
     }
 
     // Configura somente o banco descartável: simula uma concessão explícita pelo proprietário.
+    /// <summary>Gerente só executa o ciclo de vida quando recebe cada direito correspondente.</summary>
+    [SqlServerAdministracaoFact]
+    public async Task CicloVida_ArquivarDesarquivarEReativarSeparadamente()
+    {
+        await EmBancoIsolado(async options =>
+        {
+            var dados = await PrepararGerenteAsync(options, true);
+            await using (var db = new SupermercadoEstoqueDbContext(options))
+            {
+                var c = new UsuariosController(db, NullLogger<UsuariosController>.Instance, new ServicoPermissoes(db));
+                var resultado = await ExecutarFiltroAsync(db, Principal(dados.Gerente, 2), c,
+                    () => c.Arquivar(dados.Operador), R.UsuariosVisualizar, R.UsuariosArquivar);
+                Assert.IsType<ForbidResult>(resultado);
+            }
+            await ConcederCicloAsync(options, 30);
+            var inicial = Principal(dados.Operador, 3);
+            await using (var db = new SupermercadoEstoqueDbContext(options))
+            {
+                Assert.NotNull(await new SegurancaAdministrativa(db, new ServicoPermissoes(db)).ObterAtorAsync(inicial, default));
+                var c = new UsuariosController(db, NullLogger<UsuariosController>.Instance, new ServicoPermissoes(db));
+                Assert.IsType<RedirectToActionResult>(await ExecutarFiltroAsync(db, Principal(dados.Gerente, 2), c,
+                    () => c.Arquivar(dados.Operador), R.UsuariosVisualizar, R.UsuariosArquivar));
+            }
+            Guid versaoArquivada;
+            await using (var db = new SupermercadoEstoqueDbContext(options))
+            {
+                var u = await db.Usuarios.AsNoTracking().SingleAsync(x => x.Id == dados.Operador);
+                Assert.False(u.Ativo); Assert.NotNull(u.DataArquivamentoUtc);
+                Assert.NotEqual(Guid.Empty, u.VersaoSessao); versaoArquivada = u.VersaoSessao;
+                Assert.Null(await new SegurancaAdministrativa(db, new ServicoPermissoes(db)).ObterAtorAsync(inicial, default));
+                Assert.Empty(await new ServicoPermissoes(db).ObterPermissoesAsync(inicial));
+                Assert.Equal(0, await CicloVidaUsuarios.RegistrarAcessoAsync(db, u.Id, u.PerfilId,
+                    u.VersaoSessao, Guid.Empty, DateTime.Now));
+                var c = new UsuariosController(db, NullLogger<UsuariosController>.Instance, new ServicoPermissoes(db));
+                Assert.IsType<ForbidResult>(await ExecutarFiltroAsync(db, Principal(dados.Gerente, 2), c,
+                    () => c.Desarquivar(u.Id), R.UsuariosVisualizar, R.UsuariosDesarquivar));
+                Assert.IsType<ForbidResult>(await ExecutarFiltroAsync(db, Principal(dados.Gerente, 2), c,
+                    () => c.AlternarStatus(u.Id), R.UsuariosVisualizar, R.UsuariosDesativar));
+            }
+            await ConcederCicloAsync(options, 31);
+            await using (var db = new SupermercadoEstoqueDbContext(options))
+            {
+                var c = new UsuariosController(db, NullLogger<UsuariosController>.Instance, new ServicoPermissoes(db));
+                Assert.IsType<RedirectToActionResult>(await ExecutarFiltroAsync(db, Principal(dados.Gerente, 2), c,
+                    () => c.Desarquivar(dados.Operador), R.UsuariosVisualizar, R.UsuariosDesarquivar));
+            }
+            await using (var db = new SupermercadoEstoqueDbContext(options))
+            {
+                var u = await db.Usuarios.AsNoTracking().SingleAsync(x => x.Id == dados.Operador);
+                Assert.False(u.Ativo); Assert.Null(u.DataArquivamentoUtc); Assert.NotEqual(versaoArquivada, u.VersaoSessao);
+                var c = new UsuariosController(db, NullLogger<UsuariosController>.Instance, new ServicoPermissoes(db));
+                Assert.IsType<JsonResult>(await ExecutarFiltroAsync(db, Principal(dados.Gerente, 2), c,
+                    () => c.AlternarStatus(u.Id), R.UsuariosVisualizar, R.UsuariosDesativar));
+            }
+            await using var conferir = new SupermercadoEstoqueDbContext(options);
+            Assert.True((await conferir.Usuarios.SingleAsync(u => u.Id == dados.Operador)).Ativo);
+            Assert.Null(await new SegurancaAdministrativa(conferir, new ServicoPermissoes(conferir)).ObterAtorAsync(inicial, default));
+        });
+    }
+
+    /// <summary>Contas arquivadas não podem ser editadas, reativadas ou ter senha redefinida por POST direto.</summary>
+    [SqlServerAdministracaoFact]
+    public async Task CicloVida_ArquivadoBloqueiaEdicaoSenhaEAtivacao()
+    {
+        await EmBancoIsolado(async options =>
+        {
+            var dados = await PrepararGerenteAsync(options, true);
+            await using var db = new SupermercadoEstoqueDbContext(options);
+            var u = await db.Usuarios.SingleAsync(x => x.Id == dados.Operador);
+            u.Ativo = false; u.DataArquivamentoUtc = DateTime.UtcNow; u.VersaoSessao = Guid.NewGuid();
+            await db.SaveChangesAsync();
+            var versao = u.VersaoSessao; var nome = u.Nome; var hash = u.SenhaHash;
+            var c = new UsuariosController(db, NullLogger<UsuariosController>.Instance, new ServicoPermissoes(db));
+            var ator = Principal(dados.Gerente, 2);
+            Assert.IsType<ForbidResult>(await ExecutarFiltroAsync(db, ator, c,
+                () => c.Edit(u.Id, new EditarUsuarioViewModel { Id = u.Id, Nome = "Nome adulterado", Email = u.Email, PerfilId = 3, Ativo = true }),
+                R.UsuariosVisualizar, R.UsuariosEditar));
+            Assert.IsType<ForbidResult>(await ExecutarFiltroAsync(db, ator, c,
+                () => c.RedefinirSenha(u.Id, new RedefinirSenhaViewModel { Id = u.Id }), R.UsuariosVisualizar, R.UsuariosEditar, R.AlterarPermissoes));
+            Assert.IsType<ForbidResult>(await ExecutarFiltroAsync(db, ator, c,
+                () => c.AlternarStatus(u.Id), R.UsuariosVisualizar, R.UsuariosDesativar));
+            await using var conferir = new SupermercadoEstoqueDbContext(options);
+            var final = await conferir.Usuarios.SingleAsync(x => x.Id == u.Id);
+            Assert.False(final.Ativo); Assert.NotNull(final.DataArquivamentoUtc);
+            Assert.Equal(nome, final.Nome); Assert.Equal(hash, final.SenhaHash); Assert.Equal(versao, final.VersaoSessao);
+        });
+    }
+
+    /// <summary>Somente uma conta nunca utilizada e sem dependências pode ser excluída pelo gerente autorizado.</summary>
+    [SqlServerAdministracaoFact]
+    public async Task CicloVida_ExclusaoCondicionalRespeitaHistoricoELogin()
+    {
+        await EmBancoIsolado(async options =>
+        {
+            var dados = await PrepararGerenteAsync(options, true);
+            await ConcederCicloAsync(options, 30, 32);
+            int livre, acessou, vinculada, legado;
+            await using (var db = new SupermercadoEstoqueDbContext(options))
+            {
+                var a = ContaNova("livre"); var b = ContaNova("acessou"); b.UltimoAcesso = DateTime.Now;
+                var c = ContaNova("vinculada"); var d = ContaNova("legado");
+                var produto = new Produto { Nome = "Produto teste", Codigo = "CICLO", Categoria = "Teste", UnidadeMedida = "UN", PrecoVenda = 2, PrecoCusto = 1 };
+                db.AddRange(a,b,c,d,produto); await db.SaveChangesAsync();
+                livre = a.Id; acessou = b.Id; vinculada = c.Id; legado = d.Id;
+                db.MovimentacoesEstoque.AddRange(MovimentoTeste(produto.Id, vinculada, "Nome anterior"),
+                    MovimentoTeste(produto.Id, null, "  LEGADO  "));
+                await db.SaveChangesAsync();
+            }
+            foreach (var id in new[] { acessou, vinculada, legado, dados.Operador })
+            {
+                await using var db = new SupermercadoEstoqueDbContext(options);
+                var c = new UsuariosController(db, NullLogger<UsuariosController>.Instance, new ServicoPermissoes(db));
+                Assert.IsType<ConflictObjectResult>(await ExecutarFiltroAsync(db, Principal(dados.Gerente, 2), c,
+                    () => c.Excluir(id), R.UsuariosVisualizar, R.UsuariosExcluir));
+            }
+            await using (var db = new SupermercadoEstoqueDbContext(options))
+            {
+                var c = new UsuariosController(db, NullLogger<UsuariosController>.Instance, new ServicoPermissoes(db));
+                Assert.IsType<RedirectToActionResult>(await ExecutarFiltroAsync(db, Principal(dados.Gerente, 2), c,
+                    () => c.Excluir(livre), R.UsuariosVisualizar, R.UsuariosExcluir));
+                Assert.IsType<RedirectToActionResult>(await ExecutarFiltroAsync(db, Principal(dados.Gerente, 2), c,
+                    () => c.Arquivar(vinculada), R.UsuariosVisualizar, R.UsuariosArquivar));
+            }
+            await using var conferir = new SupermercadoEstoqueDbContext(options);
+            Assert.False(await conferir.Usuarios.AnyAsync(u => u.Id == livre));
+            Assert.Equal(4, await conferir.Usuarios.CountAsync(u => new[] { acessou, vinculada, legado, dados.Operador }.Contains(u.Id)));
+            Assert.NotNull((await conferir.Usuarios.SingleAsync(u => u.Id == vinculada)).DataArquivamentoUtc);
+            Assert.True(await conferir.MovimentacoesEstoque.AnyAsync(m => m.UsuarioId == vinculada && m.UsuarioResponsavel == "Nome anterior"));
+            Assert.Equal(2, await conferir.MovimentacoesEstoque.CountAsync());
+        });
+    }
+
+    /// <summary>A chave estrangeira real impede a perda da autoria mesmo fora da aplicação.</summary>
+    [SqlServerAdministracaoFact]
+    public async Task CicloVida_BancoNaoAnulaAutorEImpoeArquivadoInativo()
+    {
+        await EmBancoIsolado(async options =>
+        {
+            var dados = await PrepararGerenteAsync(options, true);
+            await using (var db = new SupermercadoEstoqueDbContext(options))
+            {
+                var produto = new Produto { Nome = "Teste", Codigo = "FK", Categoria = "Teste", UnidadeMedida = "UN" };
+                db.Produtos.Add(produto); await db.SaveChangesAsync();
+                db.MovimentacoesEstoque.Add(MovimentoTeste(produto.Id, dados.Operador, "Operador")); await db.SaveChangesAsync();
+            }
+            await using (var db = new SupermercadoEstoqueDbContext(options))
+            {
+                var ex = await Assert.ThrowsAsync<SqlException>(() => db.Database.ExecuteSqlInterpolatedAsync(
+                    $"DELETE FROM dbo.Usuarios WHERE Id = {dados.Operador}"));
+                Assert.Equal(547, ex.Number);
+            }
+            await using (var db = new SupermercadoEstoqueDbContext(options))
+            {
+                var ex = await Assert.ThrowsAsync<SqlException>(() => db.Database.ExecuteSqlInterpolatedAsync(
+                    $"UPDATE dbo.Usuarios SET DataArquivamentoUtc = SYSUTCDATETIME(), Ativo = 1 WHERE Id = {dados.Operador}"));
+                Assert.Equal(547, ex.Number);
+            }
+            await using var conferir = new SupermercadoEstoqueDbContext(options);
+            Assert.True(await conferir.MovimentacoesEstoque.AnyAsync(m => m.UsuarioId == dados.Operador));
+            Assert.Null((await conferir.Usuarios.SingleAsync(u => u.Id == dados.Operador)).DataArquivamentoUtc);
+        });
+    }
+
+    /// <summary>Login e exclusão concorrentes não podem ambos obter sucesso para uma conta inédita.</summary>
+    [SqlServerAdministracaoFact]
+    public async Task CicloVida_LoginConcorrenteComExclusao()
+    {
+        await EmBancoIsolado(async options =>
+        {
+            var dados = await PrepararGerenteAsync(options, true);
+            await ConcederCicloAsync(options, 32);
+            int id;
+            await using (var db = new SupermercadoEstoqueDbContext(options))
+            {
+                var u = ContaNova("concorrente"); db.Usuarios.Add(u); await db.SaveChangesAsync(); id = u.Id;
+            }
+            var inicio = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+            async Task<int> Login()
+            {
+                await inicio.Task;
+                await using var db = new SupermercadoEstoqueDbContext(options);
+                return await CicloVidaUsuarios.RegistrarAcessoAsync(db, id, 3, Guid.Empty, Guid.Empty, DateTime.Now);
+            }
+            async Task<IActionResult?> Excluir()
+            {
+                await inicio.Task;
+                await using var db = new SupermercadoEstoqueDbContext(options);
+                var c = new UsuariosController(db, NullLogger<UsuariosController>.Instance, new ServicoPermissoes(db));
+                return await ExecutarFiltroAsync(db, Principal(dados.Gerente, 2), c,
+                    () => c.Excluir(id), R.UsuariosVisualizar, R.UsuariosExcluir);
+            }
+            var login = Login(); var excluir = Excluir(); inicio.SetResult(true);
+            await Task.WhenAll(login, excluir);
+            await using var conferir = new SupermercadoEstoqueDbContext(options);
+            var final = await conferir.Usuarios.SingleOrDefaultAsync(u => u.Id == id);
+            if (await login == 1)
+            { Assert.IsType<ConflictObjectResult>(await excluir); Assert.NotNull(final); Assert.NotNull(final!.UltimoAcesso); }
+            else
+            { Assert.Equal(0, await login); Assert.IsType<RedirectToActionResult>(await excluir); Assert.Null(final); }
+        });
+    }
+
+    /// <summary>Os novos direitos não autorizam alcançar contas de recuperação ou contas de nível superior.</summary>
+    [SqlServerAdministracaoFact]
+    public async Task CicloVida_ProtegeAdministradorEPropriaConta()
+    {
+        await EmBancoIsolado(async options =>
+        {
+            var dados = await PrepararGerenteAsync(options, true);
+            await ConcederCicloAsync(options, 30, 31, 32);
+            await using var db = new SupermercadoEstoqueDbContext(options);
+            var admin = await db.Usuarios.SingleAsync(u => u.PerfilId == 1);
+            var c = new UsuariosController(db, NullLogger<UsuariosController>.Instance, new ServicoPermissoes(db));
+            foreach (var alvo in new[] { admin.Id, dados.Gerente })
+            {
+                Assert.IsType<ForbidResult>(await ExecutarFiltroAsync(db, Principal(dados.Gerente, 2), c,
+                    () => c.Arquivar(alvo), R.UsuariosVisualizar, R.UsuariosArquivar));
+                Assert.IsType<ForbidResult>(await ExecutarFiltroAsync(db, Principal(dados.Gerente, 2), c,
+                    () => c.Excluir(alvo), R.UsuariosVisualizar, R.UsuariosExcluir));
+            }
+            Assert.IsType<ForbidResult>(await ExecutarFiltroAsync(db, Principal(admin.Id), c,
+                () => c.Excluir(admin.Id), R.UsuariosVisualizar, R.UsuariosExcluir));
+            Assert.IsType<ForbidResult>(await ExecutarFiltroAsync(db, Principal(admin.Id), c,
+                () => c.Arquivar(admin.Id), R.UsuariosVisualizar, R.UsuariosArquivar));
+            Assert.True(await new SegurancaAdministrativa(db, new ServicoPermissoes(db)).ExisteAdministradorAsync(default));
+        });
+    }
+
+    /// <summary>Aplica migrations reais sobre a versão anterior e preserva contas, histórico e grants.</summary>
+    [SqlServerAdministracaoFact]
+    public async Task CicloVida_MigrationPreservaDadosEConcedeSomenteAoAdministrador()
+    {
+        var cs = new SqlConnectionStringBuilder(Environment.GetEnvironmentVariable("VALHALLA_NUC02_TEST_SQL"));
+        if (!string.Equals(cs.InitialCatalog, "master", StringComparison.OrdinalIgnoreCase))
+            throw new InvalidOperationException("Informe uma conexão de teste apontando explicitamente para master.");
+        cs.InitialCatalog = "Valhalla_NUC02C_Migracao_" + Guid.NewGuid().ToString("N"); cs.Pooling = false;
+        var options = new DbContextOptionsBuilder<SupermercadoEstoqueDbContext>().UseSqlServer(cs.ConnectionString).Options;
+        await using var db = new SupermercadoEstoqueDbContext(options);
+        try
+        {
+            var migrator = db.GetService<IMigrator>();
+            await migrator.MigrateAsync("20261209114046_AdicionarVersaoSessao");
+            // O modelo novo ainda não pode ler Usuarios neste momento. Insere com o esquema antigo.
+            await db.Database.ExecuteSqlRawAsync(@"INSERT INTO dbo.Usuarios
+                (Nome,Email,SenhaHash,PerfilId,Ativo,PrimeiroAcesso,DataCriacao,VersaoSessao)
+                VALUES (N'Legado',N'legado@example.invalid',N'hash-teste',3,0,0,SYSDATETIME(),'00000000-0000-0000-0000-000000000000');
+                INSERT INTO dbo.PerfilPermissoes (PerfilId,PermissaoId) VALUES (2,20);
+                INSERT INTO dbo.Produtos (Nome,Codigo,Categoria,UnidadeMedida,PrecoVenda,PrecoCusto,QuantidadeEstoque,EstoqueMinimo,Ativo,ProducaoPropria)
+                VALUES (N'Produto legado',N'LEGADO',N'Teste',N'UN',2,1,1,0,1,0);
+                INSERT INTO dbo.MovimentacoesEstoque (ProdutoId,UsuarioId,UsuarioResponsavel,TipoMovimentacao,Quantidade,Motivo,DataMovimentacao,EstoqueAnterior,EstoqueAtual)
+                SELECT p.Id,u.Id,N'Legado',0,1,N'Teste',SYSDATETIME(),0,1 FROM dbo.Produtos p CROSS JOIN dbo.Usuarios u;");
+            await migrator.MigrateAsync();
+            Assert.Equal(32, await db.Permissoes.CountAsync());
+            Assert.Equal(32, await db.PerfilPermissoes.CountAsync(g => g.PerfilId == 1));
+            Assert.Equal(19, await db.PerfilPermissoes.CountAsync(g => g.PerfilId == 2));
+            Assert.False(await db.PerfilPermissoes.AnyAsync(g => g.PerfilId != 1 && g.PermissaoId >= 30));
+            Assert.NotEqual(Guid.Empty, (await db.Perfis.AsNoTracking().SingleAsync(p => p.Id == 1)).VersaoSessao);
+            var conta = await db.Usuarios.AsNoTracking().SingleAsync();
+            Assert.Equal("Legado", conta.Nome); Assert.False(conta.Ativo); Assert.Null(conta.DataArquivamentoUtc);
+            Assert.True(await db.MovimentacoesEstoque.AnyAsync(m => m.UsuarioId == conta.Id && m.UsuarioResponsavel == "Legado"));
+            Assert.Empty(await db.Database.GetPendingMigrationsAsync());
+            // Down sem contas arquivadas é permitido e remove apenas os novos direitos.
+            await migrator.MigrateAsync("20261209114046_AdicionarVersaoSessao");
+            Assert.Equal(29, await db.Permissoes.CountAsync());
+            Assert.Equal(19, await db.PerfilPermissoes.CountAsync(g => g.PerfilId == 2));
+            await migrator.MigrateAsync();
+            Assert.Equal(32, await db.Permissoes.CountAsync());
+            Assert.Equal("Legado", (await db.Usuarios.AsNoTracking().SingleAsync()).Nome);
+            Assert.True(await db.MovimentacoesEstoque.AnyAsync(m => m.UsuarioId == conta.Id));
+            // A FK da migration, não apenas a de EnsureCreated, protege a autoria.
+            var fk = await Assert.ThrowsAsync<SqlException>(() => db.Database.ExecuteSqlInterpolatedAsync(
+                $"DELETE FROM dbo.Usuarios WHERE Id = {conta.Id}"));
+            Assert.Equal(547, fk.Number);
+            await db.Usuarios.Where(u => u.Id == conta.Id).ExecuteUpdateAsync(set => set
+                .SetProperty(u => u.DataArquivamentoUtc, (DateTime?)DateTime.UtcNow));
+            var bloqueio = await Assert.ThrowsAsync<SqlException>(() => migrator.MigrateAsync("20261209114046_AdicionarVersaoSessao"));
+            Assert.Equal(51003, bloqueio.Number);
+            Assert.Equal(32, await db.Permissoes.CountAsync());
+            Assert.NotNull((await db.Usuarios.AsNoTracking().SingleAsync()).DataArquivamentoUtc);
+            Assert.True(await db.MovimentacoesEstoque.AnyAsync(m => m.UsuarioId == conta.Id));
+        }
+        finally { await db.Database.EnsureDeletedAsync(); }
+    }
+
+    /// <summary>Concede ao gerente somente os IDs pedidos, em banco descartável.</summary>
+    /// <param name="options">Opções do contexto isolado.</param>
+    /// <param name="ids">Direitos de ciclo de vida a conceder.</param>
+    /// <returns>Tarefa de preparação do cenário.</returns>
+    private static async Task ConcederCicloAsync(DbContextOptions<SupermercadoEstoqueDbContext> options, params int[] ids)
+    {
+        await using var db = new SupermercadoEstoqueDbContext(options);
+        foreach (var id in ids) db.PerfilPermissoes.Add(new PerfilPermissao { PerfilId = 2, PermissaoId = id });
+        await db.SaveChangesAsync();
+    }
+
+    /// <summary>Cria conta de teste operacional que nunca realizou login.</summary>
+    /// <param name="nome">Identificador único do cenário.</param>
+    /// <returns>Conta inédita com perfil Operador.</returns>
+    private static Usuario ContaNova(string nome) => new()
+    { Nome = nome, Email = nome + "@example.invalid", PerfilId = 3, SenhaHash = "hash-teste", PrimeiroAcesso = true, Ativo = true, VersaoSessao = Guid.Empty };
+
+    /// <summary>Cria movimentação de teste com autoria vinculada ou legada.</summary>
+    /// <param name="produtoId">Produto persistido.</param>
+    /// <param name="usuarioId">Autor persistido, ou nulo em registro legado.</param>
+    /// <param name="nome">Nome histórico do responsável.</param>
+    /// <returns>Movimentação válida para o cenário.</returns>
+    private static MovimentacaoEstoque MovimentoTeste(int produtoId, int? usuarioId, string nome) => new()
+    { ProdutoId = produtoId, UsuarioId = usuarioId, UsuarioResponsavel = nome, TipoMovimentacao = TipoMovimentacao.Entrada,
+        Quantidade = 1, Motivo = "Teste de integridade", DataMovimentacao = DateTime.Now, EstoqueAnterior = 0, EstoqueAtual = 1 };
+
     private static async Task<(int Gerente, int Operador)> PrepararGerenteAsync(
         DbContextOptions<SupermercadoEstoqueDbContext> options, bool autorizar)
     {

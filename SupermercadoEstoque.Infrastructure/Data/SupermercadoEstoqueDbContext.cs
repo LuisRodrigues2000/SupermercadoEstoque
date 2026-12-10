@@ -55,7 +55,8 @@ namespace SupermercadoEstoque.Infrastructure.Data
                 entity.HasOne(m => m.Usuario)
                       .WithMany(u => u.MovimentacoesEstoque)
                       .HasForeignKey(m => m.UsuarioId)
-                      .OnDelete(DeleteBehavior.SetNull)
+                      // Não anular autoria nem mesmo quando o dependente estiver rastreado.
+                      .OnDelete(DeleteBehavior.ClientNoAction)
                       .IsRequired(false);
 
                 entity.Property(m => m.Quantidade).HasPrecision(18, 3);
@@ -78,7 +79,9 @@ namespace SupermercadoEstoque.Infrastructure.Data
                       .HasForeignKey(u => u.PerfilId)
                       .OnDelete(DeleteBehavior.Restrict);
 
-                entity.ToTable("Usuarios");
+                // A regra também vale para escritas que não passam pelo controller.
+                entity.ToTable("Usuarios", tabela => tabela.HasCheckConstraint(
+                    "CK_Usuarios_ArquivadoInativo", "[DataArquivamentoUtc] IS NULL OR [Ativo] = 0"));
             });
 
             // ================================
@@ -161,6 +164,10 @@ namespace SupermercadoEstoque.Infrastructure.Data
                 new Permissao { Id = 21, Codigo = CodigosPermissao.Usuarios.Desativar, Nome = "Desativar Usuário", Modulo = "Usuários", Ordem = 4 },
                 new Permissao { Id = 22, Codigo = CodigosPermissao.Usuarios.AlterarPermissoes, Nome = "Alterar Permissões", Modulo = "Usuários", Ordem = 5 },
 
+                new Permissao { Id = 30, Codigo = CodigosPermissao.Usuarios.Arquivar, Nome = "Arquivar Usuário", Modulo = "Usuários", Ordem = 6 },
+                new Permissao { Id = 31, Codigo = CodigosPermissao.Usuarios.Desarquivar, Nome = "Desarquivar Usuário", Modulo = "Usuários", Ordem = 7 },
+                new Permissao { Id = 32, Codigo = CodigosPermissao.Usuarios.Excluir, Nome = "Excluir Usuário", Modulo = "Usuários", Ordem = 8 },
+
                 // Perfis
                 new Permissao { Id = 23, Codigo = CodigosPermissao.Perfis.Visualizar, Nome = "Listar Perfis", Modulo = "Perfis", Ordem = 1 },
                 new Permissao { Id = 24, Codigo = CodigosPermissao.Perfis.Criar, Nome = "Criar Perfil", Modulo = "Perfis", Ordem = 2 },
@@ -187,7 +194,7 @@ namespace SupermercadoEstoque.Infrastructure.Data
             // SEED DE PERMISSÕES DOS PERFIS
             // ================================
 
-            // Administrador - Todas as permissões (1 a 29)
+            // Administrador - Todas as permissões (1 a 32)
             modelBuilder.Entity<PerfilPermissao>().HasData(
                 new PerfilPermissao { PerfilId = 1, PermissaoId = 1 },
                 new PerfilPermissao { PerfilId = 1, PermissaoId = 2 },
@@ -218,6 +225,9 @@ namespace SupermercadoEstoque.Infrastructure.Data
                 new PerfilPermissao { PerfilId = 1, PermissaoId = 27 },
                 new PerfilPermissao { PerfilId = 1, PermissaoId = 28 },
                 new PerfilPermissao { PerfilId = 1, PermissaoId = 29 },
+                new PerfilPermissao { PerfilId = 1, PermissaoId = 30 },
+                new PerfilPermissao { PerfilId = 1, PermissaoId = 31 },
+                new PerfilPermissao { PerfilId = 1, PermissaoId = 32 },
 
                 // Gerente
                 new PerfilPermissao { PerfilId = 2, PermissaoId = 1 },

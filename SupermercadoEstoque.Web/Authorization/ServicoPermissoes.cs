@@ -52,7 +52,7 @@ namespace SupermercadoEstoque.Web.Authorization
                 from u in _context.Usuarios.AsNoTracking()
                 join pp in _context.PerfilPermissoes.AsNoTracking()
                     on u.PerfilId equals pp.PerfilId
-                where u.Id == usuarioId && u.Ativo && u.Perfil.Ativo
+                where u.Id == usuarioId && u.Ativo && u.DataArquivamentoUtc == null && u.Perfil.Ativo
                 select pp.Permissao.Codigo
             )
             .Distinct()

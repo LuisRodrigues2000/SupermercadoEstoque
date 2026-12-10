@@ -1,4 +1,4 @@
-﻿using System.Security.Claims;
+using System.Security.Claims;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Authorization;
@@ -82,7 +82,7 @@ namespace SupermercadoEstoque.Web.Controllers
                 }
 
                 // Verifica se o usuário está ativo
-                if (!usuario.Ativo)
+                if (!usuario.Ativo || usuario.DataArquivamentoUtc != null)
                 {
                     _logger.LogWarning("Tentativa de login com usuário inativo: {Email}", model.Email);
                     ModelState.AddModelError(string.Empty, "Usuário inativo. Entre em contato com o administrador.");
@@ -162,15 +162,21 @@ namespace SupermercadoEstoque.Web.Controllers
                     AllowRefresh = true
                 };
 
-                // Realiza o login
+                // Registra o acesso antes de emitir o cookie. A condição é atômica no banco:
+                // uma exclusão, arquivamento ou revogação concorrente invalida esta tentativa.
+                var registrados = await CicloVidaUsuarios.RegistrarAcessoAsync(_context, usuario.Id,
+                    usuario.PerfilId, usuario.VersaoSessao, usuario.Perfil.VersaoSessao,
+                    DateTime.Now, HttpContext.RequestAborted);
+                if (registrados != 1)
+                {
+                    ModelState.AddModelError(string.Empty, "O acesso foi alterado. Tente entrar novamente.");
+                    return View(model);
+                }
+
                 await HttpContext.SignInAsync(
                     CookieAuthenticationDefaults.AuthenticationScheme,
                     claimsPrincipal,
                     authProperties);
-
-                // Atualiza último acesso
-                usuario.UltimoAcesso = DateTime.Now;
-                await _context.SaveChangesAsync();
 
                 _logger.LogInformation("Usuário {Email} logou com sucesso.", usuario.Email);
 
@@ -300,7 +306,7 @@ namespace SupermercadoEstoque.Web.Controllers
 
             var usuario = await _context.Usuarios.FindAsync(int.Parse(userId));
 
-            if (usuario == null)
+            if (usuario == null || !usuario.Ativo || usuario.DataArquivamentoUtc != null)
             {
                 return RedirectToAction("Login");
             }
@@ -337,7 +343,7 @@ namespace SupermercadoEstoque.Web.Controllers
 
                 var usuario = await _context.Usuarios.FindAsync(int.Parse(userId));
 
-                if (usuario == null)
+                if (usuario == null || !usuario.Ativo || usuario.DataArquivamentoUtc != null)
                 {
                     return RedirectToAction("Login");
                 }
