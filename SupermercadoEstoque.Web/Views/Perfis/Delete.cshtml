@@ -1,4 +1,4 @@
-﻿@model SupermercadoEstoque.Web.ViewModels.Perfis.PerfilIndexViewModel
+@model SupermercadoEstoque.Web.ViewModels.Perfis.PerfilIndexViewModel
 
 @{
     ViewData["Title"] = "Excluir Perfil";
@@ -48,8 +48,8 @@
 
         <hr>
 
-        <form asp-action="Delete" method="post">
-            <input type="hidden" name="id" value="@Model.Id" />
+        <form asp-action="Delete" asp-route-id="@Model.Id" method="post">
+            @* A identidade do alvo vem da rota e é revalidada no servidor. *@
             <div class="d-flex justify-content-end gap-2">
                 <a asp-action="Index" class="btn btn-outline-secondary">Cancelar</a>
                 <button type="submit" class="btn btn-danger"

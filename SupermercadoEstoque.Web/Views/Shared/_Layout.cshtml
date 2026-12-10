@@ -1,4 +1,4 @@
-﻿@inject SupermercadoEstoque.Web.Authorization.IServicoPermissoes ServicoPermissoes
+@inject SupermercadoEstoque.Web.Authorization.IServicoPermissoes ServicoPermissoes
 
 @* Utiliza o mesmo serviço de autorização das actions protegidas. *@
 
@@ -42,14 +42,17 @@
                 <div class="collapse navbar-collapse" id="navbarNav">
                     <ul class="navbar-nav me-auto">
                         <!-- Dashboard - Todos -->
-                        <li class="nav-item">
+                        @if (permissoesAtuais.Contains(CodigosPermissao.Dashboard.Visualizar))
+                        {
+                            <li class="nav-item">
                             <a class="nav-link" href="@Url.Action("Index", "Home")">
                                 <i class="bi bi-house-door me-1"></i>Dashboard
                             </a>
                         </li>
+                        }
 
                         <!-- Produtos - Conforme permissões -->
-                        @if (permissoesAtuais.Contains("PRODUTOS_VISUALIZAR"))
+                        @if (permissoesAtuais.Contains(CodigosPermissao.Produtos.Visualizar))
                         {
                             <li class="nav-item">
                                 <a class="nav-link" href="@Url.Action("Index", "Produtos")">
@@ -59,7 +62,7 @@
                         }
 
                         <!-- Movimentações - Conforme permissões -->
-                        @if (permissoesAtuais.Contains("MOVIMENTACOES_VISUALIZAR"))
+                        @if (permissoesAtuais.Contains(CodigosPermissao.Movimentacoes.Visualizar))
                         {
                             <li class="nav-item">
                                 <a class="nav-link" asp-controller="Movimentacoes" asp-action="Index">
@@ -69,7 +72,10 @@
                         }
 
                         <!-- Relatórios - Conforme permissão atual -->
-                        @if (permissoesAtuais.Contains("RELATORIOS_VISUALIZAR"))
+                        @if (permissoesAtuais.Contains(CodigosPermissao.Relatorios.Estoque) ||
+                             (permissoesAtuais.Contains(CodigosPermissao.Relatorios.Movimentacoes) &&
+                              permissoesAtuais.Contains(CodigosPermissao.Relatorios.Financeiro) &&
+                              permissoesAtuais.Contains(CodigosPermissao.Produtos.VerPrecoCusto)))
                         {
                             <!-- Menu Relatórios -->
                             <li class="nav-item dropdown">
@@ -77,49 +83,70 @@
                                     <i class="fas fa-chart-bar me-1"></i>Relatórios
                                 </a>
                                 <ul class="dropdown-menu" aria-labelledby="navbarRelatorios">
-                                    <li>
+                                    @if (permissoesAtuais.Contains(CodigosPermissao.Relatorios.Estoque) && permissoesAtuais.Contains(CodigosPermissao.Relatorios.Movimentacoes) && permissoesAtuais.Contains(CodigosPermissao.Relatorios.Financeiro) && permissoesAtuais.Contains(CodigosPermissao.Produtos.VerPrecoCusto) && permissoesAtuais.Contains(CodigosPermissao.Dashboard.IndicadoresFinanceiros))
+                                    {
+                                        <li>
                                         <a class="dropdown-item" asp-controller="Relatorios" asp-action="Index">
                                             <i class="fas fa-chart-line me-2 text-primary"></i>Dashboard
                                         </a>
                                     </li>
+                                    }
                                     <li><hr class="dropdown-divider"></li>
-                                    <li>
+                                    @if (permissoesAtuais.Contains(CodigosPermissao.Relatorios.Estoque))
+                                    {
+                                        <li>
                                         <a class="dropdown-item" asp-controller="Relatorios" asp-action="EstoqueCritico">
                                             <i class="fas fa-exclamation-triangle me-2 text-danger"></i>Estoque Crítico
                                         </a>
                                     </li>
-                                    <li>
+                                    }
+                                    @if (permissoesAtuais.Contains(CodigosPermissao.Relatorios.Estoque) && permissoesAtuais.Contains(CodigosPermissao.Relatorios.Financeiro) && permissoesAtuais.Contains(CodigosPermissao.Produtos.VerPrecoCusto))
+                                    {
+                                        <li>
                                         <a class="dropdown-item" asp-controller="Relatorios" asp-action="ValorEstoque">
                                             <i class="fas fa-dollar-sign me-2 text-success"></i>Valor do Estoque
                                         </a>
                                     </li>
-                                    <li>
+                                    }
+                                    @if (permissoesAtuais.Contains(CodigosPermissao.Relatorios.Movimentacoes) && permissoesAtuais.Contains(CodigosPermissao.Relatorios.Financeiro) && permissoesAtuais.Contains(CodigosPermissao.Produtos.VerPrecoCusto))
+                                    {
+                                        <li>
                                         <a class="dropdown-item" asp-controller="Relatorios" asp-action="Movimentacoes">
                                             <i class="fas fa-exchange-alt me-2 text-info"></i>Movimentações
                                         </a>
                                     </li>
+                                    }
                                     <li><hr class="dropdown-divider"></li>
-                                    <li>
+                                    @if (permissoesAtuais.Contains(CodigosPermissao.Relatorios.Estoque) && permissoesAtuais.Contains(CodigosPermissao.Relatorios.Financeiro) && permissoesAtuais.Contains(CodigosPermissao.Produtos.VerPrecoCusto))
+                                    {
+                                        <li>
                                         <a class="dropdown-item" asp-controller="Relatorios" asp-action="CurvaABC">
                                             <i class="fas fa-chart-pie me-2 text-warning"></i>Curva ABC
                                         </a>
                                     </li>
-                                    <li>
+                                    }
+                                    @if (permissoesAtuais.Contains(CodigosPermissao.Relatorios.Estoque) && permissoesAtuais.Contains(CodigosPermissao.Relatorios.Movimentacoes) && permissoesAtuais.Contains(CodigosPermissao.Relatorios.Financeiro) && permissoesAtuais.Contains(CodigosPermissao.Produtos.VerPrecoCusto))
+                                    {
+                                        <li>
                                         <a class="dropdown-item" asp-controller="Relatorios" asp-action="ProdutosSemMovimentacao">
                                             <i class="fas fa-pause-circle me-2 text-secondary"></i>Produtos Parados
                                         </a>
                                     </li>
-                                    <li>
+                                    }
+                                    @if (permissoesAtuais.Contains(CodigosPermissao.Relatorios.Movimentacoes) && permissoesAtuais.Contains(CodigosPermissao.Relatorios.Financeiro) && permissoesAtuais.Contains(CodigosPermissao.Produtos.VerPrecoCusto))
+                                    {
+                                        <li>
                                         <a class="dropdown-item" asp-controller="Relatorios" asp-action="HistoricoProduto">
                                             <i class="fas fa-history me-2 text-primary"></i>Histórico por Produto
                                         </a>
                                     </li>
+                                    }
                                 </ul>
                             </li>
                         }
 
-                        <!-- Usuários - Apenas Administrador -->
-                        @if (PermissaoHelper.PodeGerenciarUsuarios(User))
+                        @* A listagem usa a mesma permissão pontuada exigida no controller. *@
+                        @if (permissoesAtuais.Contains(CodigosPermissao.Usuarios.Visualizar))
                         {
                             <li class="nav-item">
                                 <a class="nav-link" asp-controller="Usuarios" asp-action="Index">
@@ -128,8 +155,8 @@
                             </li>
                         }
 
-                        <!-- Perfis - Apenas Administrador -->
-                        @if (PermissaoHelper.PodeGerenciarUsuarios(User))
+                        @* A administração de perfis tem autorização independente. *@
+                        @if (permissoesAtuais.Contains(CodigosPermissao.Perfis.Visualizar))
                         {
                             <li class="nav-item">
                                 <a class="nav-link" asp-controller="Perfis" asp-action="Index">
@@ -175,7 +202,7 @@
                                     </li>
 
                                     <!-- Configurações - Apenas Admin -->
-                                    @if (PermissaoHelper.PodeAcessarConfiguracoes(User))
+                                    @if (permissoesAtuais.Contains(CodigosPermissao.Configuracoes.Acessar))
                                     {
                                         <li><hr class="dropdown-divider"></li>
                                         <li>
@@ -183,7 +210,7 @@
                                                 <i class="bi bi-gear me-2"></i>Configurações
                                             </a>
                                         </li>
-                                        @if (PermissaoHelper.PodeVerLogsAuditoria(User))
+                                        @if (permissoesAtuais.Contains(CodigosPermissao.Configuracoes.Logs))
                                         {
                                             <li>
                                                 <a class="dropdown-item" href="#">

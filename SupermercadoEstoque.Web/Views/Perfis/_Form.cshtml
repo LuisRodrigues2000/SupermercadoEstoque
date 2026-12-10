@@ -1,4 +1,8 @@
-﻿@model SupermercadoEstoque.Web.ViewModels.Perfis.PerfilFormViewModel
+@using System.Linq
+@using SupermercadoEstoque.Web.Authorization
+@model SupermercadoEstoque.Web.ViewModels.Perfis.PerfilFormViewModel
+
+<div asp-validation-summary="All" class="text-danger small mb-3" role="alert"></div>
 
 <div class="row">
     <div class="col-md-6">
@@ -33,64 +37,124 @@
     <span asp-validation-for="Descricao" class="text-danger"></span>
 </div>
 
-<hr class="my-4">
+@* Estilo exclusivo desta tela; os scripts existentes de Create/Edit continuam responsáveis pela seleção. *@
+<link rel="stylesheet" href="~/css/valhalla-permissoes.css" asp-append-version="true" />
 
-<h5 class="mb-3">
-    <i class="bi bi-key me-2"></i>Permissões do Perfil
-</h5>
+@{
+    var totalPermissoes = Model.Modulos.Sum(m => m.Permissoes.Count());
+    var totalSelecionadas = Model.Modulos.Sum(m => m.Permissoes.Count(p => p.Selecionada));
+}
 
-<div class="row mb-3">
-    <div class="col">
-        <button type="button" class="btn btn-sm btn-outline-secondary" id="btnSelecionarTodas">
-            <i class="bi bi-check-all me-1"></i>Selecionar Todas
-        </button>
-        <button type="button" class="btn btn-sm btn-outline-secondary" id="btnLimparSelecao">
-            <i class="bi bi-x-lg me-1"></i>Limpar Seleção
-        </button>
+<section class="vh-acessos" id="vhAcessos" aria-labelledby="vhTituloAcessos">
+    <header class="vh-acessos-cabecalho">
+        <div class="vh-acessos-intro">
+            <div class="vh-acessos-marca">VALHALLA ESTOQUE <span> / </span> ADMINISTRAÇÃO</div>
+            <h2 id="vhTituloAcessos"><i class="bi bi-shield-check" aria-hidden="true"></i> O que este perfil pode fazer?</h2>
+            <p>Escolha os acessos necessários para a rotina da equipe. Cada opção explica o que ela permite.</p>
+        </div>
+        <div class="vh-acessos-resumo">
+            <span id="vhResumo" role="status" aria-live="polite">@totalSelecionadas de @totalPermissoes selecionadas</span>
+            <progress id="vhProgresso" value="@totalSelecionadas" max="@(System.Math.Max(totalPermissoes, 1))" aria-label="Permissões selecionadas"></progress>
+        </div>
+    </header>
+
+    <div class="vh-acessos-barra">
+        <span>Selecione por área ou individualmente.</span>
+        <div class="vh-acessos-acoes">
+            <button type="button" class="btn vh-btn-principal" id="btnSelecionarTodas"><i class="bi bi-check-all" aria-hidden="true"></i> Selecionar todas</button>
+            <button type="button" class="btn vh-btn-secundario" id="btnLimparSelecao">Limpar seleção</button>
+        </div>
     </div>
-</div>
+    <p class="vh-acessos-nota"><i class="bi bi-info-circle" aria-hidden="true"></i> Alguns acessos precisam ser combinados com outros. Recursos ainda não disponíveis estão identificados e não são liberados apenas por selecionar a opção.</p>
 
-<div class="row">
-    @foreach (var modulo in Model.Modulos)
+    @if (totalPermissoes == 0)
     {
-        <div class="col-md-6 col-lg-4 mb-4">
-            <div class="card h-100">
-                <div class="card-header bg-light py-2">
-                    <div class="form-check">
-                        <input class="form-check-input modulo-checkbox" type="checkbox"
-                               id="modulo_@modulo.NomeModulo.Replace(" ", "_")"
-                               data-modulo="@modulo.NomeModulo">
-                        <label class="form-check-label fw-bold" for="modulo_@modulo.NomeModulo.Replace(" ", "_")">
-                            <i class="@GetModuloIcon(modulo.NomeModulo) me-1"></i>
-                            @modulo.NomeModulo
-                        </label>
+        <p class="vh-acessos-nota">Não há permissões disponíveis para configurar neste perfil.</p>
+    }
+
+    <div class="vh-acessos-grade">
+        @foreach (var modulo in Model.Modulos)
+        {
+            var moduloId = "modulo_" + modulo.NomeModulo.Replace(" ", "_");
+            var tituloId = "titulo_" + moduloId;
+            var totalModulo = modulo.Permissoes.Count();
+            var selecionadasModulo = modulo.Permissoes.Count(p => p.Selecionada);
+            <section class="vh-acessos-modulo" aria-labelledby="@tituloId">
+                <div class="vh-modulo-cabecalho">
+                    <div class="vh-modulo-identidade">
+                        <span class="vh-modulo-icone"><i class="@GetModuloIcon(modulo.NomeModulo)" aria-hidden="true"></i></span>
+                        <div>
+                            <h3 id="@tituloId">@modulo.NomeModulo</h3>
+                            <span class="vh-modulo-contagem">@selecionadasModulo de @totalModulo selecionadas</span>
+                        </div>
+                    </div>
+                    <div class="vh-modulo-todos">
+                        <input class="form-check-input modulo-checkbox" type="checkbox" id="@moduloId" data-modulo="@modulo.NomeModulo" />
+                        <label for="@moduloId">Todas<span class="visually-hidden"> de @modulo.NomeModulo</span></label>
                     </div>
                 </div>
-                <div class="card-body py-2">
+                <div class="vh-modulo-opcoes">
                     @foreach (var permissao in modulo.Permissoes)
                     {
-                        <div class="form-check">
-                            <input class="form-check-input permissao-checkbox"
-                                   type="checkbox"
-                                   name="PermissoesSelecionadas"
-                                   value="@permissao.Id"
-                                   id="perm_@permissao.Id"
-                                   data-modulo="@modulo.NomeModulo"
-                                   @(permissao.Selecionada ? "checked" : "")>
-                            <label class="form-check-label small" for="perm_@permissao.Id"
-                                   title="@permissao.Codigo">
-                                @permissao.Nome
-                            </label>
+                        var info = ApresentacaoPermissoes.Obter(permissao.Codigo);
+                        var permId = "perm_" + permissao.Id;
+                        var descricaoId = "descricao_perm_" + permissao.Id;
+                        <div class="vh-permissao">
+                            @* Os campos enviados e as classes de seleção permanecem iguais à versão anterior. *@
+                            <input class="form-check-input permissao-checkbox" type="checkbox" name="PermissoesSelecionadas"
+                                   value="@permissao.Id" id="@permId" data-modulo="@modulo.NomeModulo"
+                                   aria-describedby="@descricaoId" @(permissao.Selecionada ? "checked" : "") />
+                            <div class="vh-permissao-texto">
+                                <label for="@permId" class="vh-permissao-nome">@permissao.Nome</label>
+                                <div id="@descricaoId">
+                                    <p class="vh-permissao-descricao">@info.Descricao</p>
+                                    @if (info.Estado == "Planejada" || info.Estado == "A verificar")
+                                    {
+                                        <p class="vh-permissao-condicao"><i class="bi bi-clock" aria-hidden="true"></i> @info.Condicoes</p>
+                                    }
+                                    else
+                                    {
+                                        <p class="vh-permissao-condicao">@info.Condicoes</p>
+                                    }
+                                </div>
+                            </div>
                         </div>
                     }
                 </div>
-            </div>
-        </div>
-    }
-</div>
+            </section>
+        }
+    </div>
+</section>
 
-<input type="hidden" asp-for="EhSistema" />
+@* Atualiza apenas indicadores visuais. Os eventos existentes de seleção são executados nos controles antes de subir até a seção. *@
+<script>
+    (function () {
+        const painel = document.getElementById('vhAcessos');
+        if (!painel) return;
 
+        function atualizarResumo() {
+            const todos = painel.querySelectorAll('.permissao-checkbox');
+            const selecionadas = painel.querySelectorAll('.permissao-checkbox:checked').length;
+            document.getElementById('vhResumo').textContent = `${selecionadas} de ${todos.length} selecionadas`;
+            const progresso = document.getElementById('vhProgresso');
+            progresso.max = Math.max(todos.length, 1);
+            progresso.value = selecionadas;
+            painel.querySelectorAll('.vh-acessos-modulo').forEach(modulo => {
+                const total = modulo.querySelectorAll('.permissao-checkbox').length;
+                const marcadas = modulo.querySelectorAll('.permissao-checkbox:checked').length;
+                modulo.querySelector('.vh-modulo-contagem').textContent = `${marcadas} de ${total} selecionadas`;
+            });
+        }
+
+        painel.addEventListener('change', atualizarResumo);
+        painel.addEventListener('click', evento => {
+            if (evento.target.closest('#btnSelecionarTodas, #btnLimparSelecao')) atualizarResumo();
+        });
+        atualizarResumo();
+    })();
+</script>
+
+@* EhSistema continua definido pelo servidor. Nenhuma regra de autorização é alterada pela apresentação. *@
 @functions {
     string GetModuloIcon(string modulo) => modulo switch
     {

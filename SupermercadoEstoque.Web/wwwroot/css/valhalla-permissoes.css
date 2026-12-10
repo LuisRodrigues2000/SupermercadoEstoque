@@ -1,0 +1,61 @@
+/* Identidade Valhalla: azul-petróleo, turquesa e superfícies claras.
+   Escopo restrito à configuração de acessos para não alterar outros módulos. */
+.vh-acessos {
+    --vh-petroleo: #172b38;
+    --vh-turquesa: #0d9488;
+    --vh-turquesa-escuro: #08766d;
+    --vh-texto: #263e4b;
+    --vh-secundario: #526672;
+    --vh-linha: #dce6e8;
+    --vh-fundo: #f4f8f8;
+    color: var(--vh-texto);
+    margin: 1.75rem 0;
+}
+.vh-acessos-cabecalho {
+    display: flex; align-items: center; justify-content: space-between; gap: 1.5rem;
+    flex-wrap: wrap; padding: 1.5rem; border-radius: 14px;
+    background: var(--vh-petroleo); color: #fff;
+    border-top: 4px solid #74d1c6;
+}
+.vh-acessos-intro { flex: 1 1 360px; }
+.vh-acessos-marca { color: #a4dcd6; font-size: .7rem; font-weight: 700; letter-spacing: .12em; }
+.vh-acessos-marca span { color: #74d1c6; padding: 0 .2rem; }
+.vh-acessos h2 { font-size: 1.4rem; font-weight: 700; margin: .55rem 0; color: #fff; }
+.vh-acessos h2 i { color: #74d1c6; margin-right: .25rem; }
+.vh-acessos-intro p { color: #d1e3e7; font-size: .92rem; margin: 0; max-width: 54ch; }
+.vh-acessos-resumo { flex: 0 1 230px; min-width: 180px; }
+.vh-acessos-resumo span { font-size: .88rem; font-weight: 600; display: block; margin-bottom: .5rem; }
+.vh-acessos-resumo progress { display: block; width: 100%; height: 8px; border: 0; border-radius: 8px; overflow: hidden; background: #405864; accent-color: #74d1c6; }
+.vh-acessos-resumo progress::-webkit-progress-bar { background: #405864; }
+.vh-acessos-resumo progress::-webkit-progress-value { background: #74d1c6; }
+.vh-acessos-resumo progress::-moz-progress-bar { background: #74d1c6; }
+.vh-acessos-barra { display: flex; justify-content: space-between; align-items: center; gap: .75rem; flex-wrap: wrap; margin: 1.15rem 0 .8rem; font-size: .88rem; }
+.vh-acessos-acoes { display: flex; gap: .5rem; flex-wrap: wrap; }
+.vh-acessos .vh-btn-principal { background: var(--vh-turquesa-escuro); border: 1px solid var(--vh-turquesa-escuro); color: white; font-size: .85rem; font-weight: 600; }
+.vh-acessos .vh-btn-principal:hover { background: #065b55; color: white; }
+.vh-acessos .vh-btn-secundario { border: 1px solid #aabec3; color: var(--vh-petroleo); background: white; font-size: .85rem; }
+.vh-acessos .vh-btn-secundario:hover { background: #edf5f4; }
+.vh-acessos-nota { background: var(--vh-fundo); border-left: 3px solid var(--vh-turquesa); padding: .7rem .9rem; border-radius: 0 6px 6px 0; font-size: .83rem; color: var(--vh-secundario); margin-bottom: 1rem; }
+.vh-acessos-nota i { color: var(--vh-turquesa-escuro); margin-right: .3rem; }
+.vh-acessos-grade { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; align-items: start; }
+.vh-acessos-modulo { background: #fff; border: 1px solid var(--vh-linha); border-radius: 12px; overflow: hidden; min-width: 0; }
+.vh-modulo-cabecalho { display: flex; justify-content: space-between; align-items: center; gap: .6rem; padding: .9rem 1rem; background: var(--vh-fundo); border-bottom: 1px solid var(--vh-linha); }
+.vh-modulo-identidade { display: flex; align-items: center; gap: .7rem; min-width: 0; }
+.vh-modulo-icone { display: grid; place-items: center; width: 36px; height: 36px; flex: 0 0 36px; border-radius: 9px; background: #dcefeb; color: var(--vh-turquesa-escuro); font-size: 1.15rem; }
+.vh-modulo-cabecalho h3 { color: var(--vh-petroleo); font-size: 1rem; font-weight: 700; margin: 0 0 .15rem; overflow-wrap: anywhere; }
+.vh-modulo-contagem { font-size: .75rem; color: var(--vh-secundario); }
+.vh-modulo-todos { display: flex; align-items: center; gap: .4rem; font-size: .8rem; white-space: nowrap; }
+.vh-acessos input.form-check-input { float: none; margin: 0; width: 1.12rem; height: 1.12rem; border-color: #829da6; flex: 0 0 auto; cursor: pointer; }
+.vh-acessos input.form-check-input:checked, .vh-acessos input.form-check-input:indeterminate { background-color: var(--vh-turquesa-escuro); border-color: var(--vh-turquesa-escuro); }
+.vh-acessos input.form-check-input:focus-visible, .vh-acessos button:focus-visible { outline: 2px solid #08766d; outline-offset: 3px; box-shadow: none; }
+.vh-permissao { display: flex; align-items: flex-start; gap: .75rem; padding: .85rem 1rem; border-bottom: 1px solid #e8eef0; }
+.vh-permissao:last-child { border-bottom: none; }
+.vh-permissao > input { margin-top: .15rem !important; }
+.vh-permissao:focus-within { background: #f0f8f7; }
+.vh-permissao-texto { flex: 1; min-width: 0; }
+.vh-permissao-nome { font-size: .91rem; font-weight: 650; color: var(--vh-petroleo); cursor: pointer; }
+.vh-permissao-descricao { font-size: .83rem; line-height: 1.4; margin: .2rem 0 0; color: var(--vh-secundario); }
+.vh-permissao-condicao { font-size: .76rem; line-height: 1.4; color: var(--vh-secundario); margin: .32rem 0 0; }
+.vh-permissao-condicao i { margin-right: .2rem; }
+@media (max-width: 991.98px) { .vh-acessos-grade { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 575.98px) { .vh-acessos-cabecalho { padding: 1.1rem; } .vh-acessos-resumo { flex: 1 1 100%; } .vh-acessos h2 { font-size: 1.18rem; } .vh-permissao { padding: .8rem; } }

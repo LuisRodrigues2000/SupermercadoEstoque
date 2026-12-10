@@ -1,16 +1,22 @@
-﻿@model List<SupermercadoEstoque.Web.ViewModels.Perfis.PerfilIndexViewModel>
+@model List<SupermercadoEstoque.Web.ViewModels.Perfis.PerfilIndexViewModel>
 
 @{
     ViewData["Title"] = "Perfis de Acesso";
+    var podeCriar = ViewBag.PodeCriar is true;
+    var editaveis = ViewBag.Editaveis as HashSet<int> ?? new HashSet<int>();
+    var excluiveis = ViewBag.Excluiveis as HashSet<int> ?? new HashSet<int>();
 }
 
 <div class="d-flex justify-content-between align-items-center mb-4">
     <h1 class="h3 mb-0">
         <i class="bi bi-shield-lock me-2"></i>Perfis de Acesso
     </h1>
-    <a asp-action="Create" class="btn btn-primary">
-        <i class="bi bi-plus-lg me-1"></i> Novo Perfil
-    </a>
+    @if (podeCriar)
+    {
+        <a asp-action="Create" class="btn btn-primary">
+            <i class="bi bi-plus-lg me-1"></i> Novo Perfil
+        </a>
+    }
 </div>
 
 @if (TempData["Sucesso"] != null)
@@ -29,6 +35,10 @@
     </div>
 }
 
+<div class="alert alert-light border small d-flex align-items-center gap-2" role="status">
+    <i class="bi bi-shield-lock fs-4 text-primary"></i>
+    <div><strong>Perfil de recuperação protegido.</strong> O perfil Administrador original não pode ser alterado ou excluído. O Gerente autorizado pode administrar Operador, Consulta e perfis personalizados dentro dos seus privilégios. As ações disponíveis respeitam as concessões do usuário conectado.</div>
+</div>
 <div class="card shadow-sm">
     <div class="card-body">
         <div class="table-responsive">
@@ -50,6 +60,10 @@
                         <tr>
                             <td>
                                 <strong>@perfil.Nome</strong>
+                                @if (perfil.Id == SupermercadoEstoque.Web.Authorization.RegrasAdministrativas.PerfilAdministradorId)
+                                {
+                                    <span class="badge bg-light text-dark border ms-1"><i class="bi bi-lock me-1"></i>Protegido</span>
+                                }
                             </td>
                             <td class="text-muted">
                                 @(perfil.Descricao ?? "-")
@@ -84,16 +98,26 @@
                             </td>
                             <td class="text-center">
                                 <div class="btn-group btn-group-sm">
-                                    <a asp-action="Edit" asp-route-id="@perfil.Id"
-                                       class="btn btn-outline-primary" title="Editar">
-                                        <i class="bi bi-pencil"></i>
-                                    </a>
-                                    @if (!perfil.EhSistema)
+                                    @if (editaveis.Contains(perfil.Id))
+                                    {
+                                        <a asp-action="Edit" asp-route-id="@perfil.Id"
+                                           class="btn btn-outline-primary" title="Editar">
+                                            <i class="bi bi-pencil"></i>
+                                        </a>
+                                    }
+                                    @if (excluiveis.Contains(perfil.Id))
                                     {
                                         <a asp-action="Delete" asp-route-id="@perfil.Id"
                                            class="btn btn-outline-danger" title="Excluir">
                                             <i class="bi bi-trash"></i>
                                         </a>
+                                    }
+                                    @if (!editaveis.Contains(perfil.Id) && !excluiveis.Contains(perfil.Id))
+                                    {
+                                        @* A ausência de botões reflete os limites calculados pelo servidor. *@
+                                        <span class="text-muted small" title="Sem autorização para modificar este perfil">
+                                            <i class="bi bi-lock me-1"></i>Sem edição
+                                        </span>
                                     }
                                 </div>
                             </td>

@@ -1,4 +1,4 @@
-﻿@model SupermercadoEstoque.Web.ViewModels.EditarUsuarioViewModel
+@model SupermercadoEstoque.Web.ViewModels.EditarUsuarioViewModel
 @{
     ViewData["Title"] = "Editar Usuário";
 }
@@ -13,7 +13,7 @@
                     </h5>
                 </div>
                 <div class="card-body p-4">
-                    <form asp-action="Edit" method="post">
+                    <form asp-action="Edit" asp-route-id="@Model.Id" method="post">
                         <input type="hidden" asp-for="Id" />
                         <div asp-validation-summary="ModelOnly" class="alert alert-danger" role="alert"></div>
 
@@ -33,13 +33,25 @@
                             <label asp-for="PerfilId" class="form-label"></label>
                             <select asp-for="PerfilId" class="form-select" asp-items="@ViewBag.Perfis"></select>
                             <span asp-validation-for="PerfilId" class="text-danger small"></span>
+                            @if (!(ViewBag.PodePerfil is true))
+                            {
+                                <div class="form-text"><i class="bi bi-lock me-1"></i>Perfil protegido ou sem autorização para alterá-lo.</div>
+                            }
                         </div>
 
                         <div class="mb-4">
-                            <div class="form-check form-switch">
-                                <input asp-for="Ativo" class="form-check-input" />
-                                <label asp-for="Ativo" class="form-check-label"></label>
-                            </div>
+                            @if (ViewBag.PodeStatus is true)
+                            {
+                                <div class="form-check form-switch">
+                                    <input asp-for="Ativo" class="form-check-input" />
+                                    <label asp-for="Ativo" class="form-check-label"></label>
+                                </div>
+                            }
+                            else
+                            {
+                                <input type="hidden" asp-for="Ativo" />
+                                <div class="form-text"><i class="bi bi-lock me-1"></i>Status protegido ou sem autorização para alterá-lo.</div>
+                            }
                         </div>
 
                         <div class="row mb-4 text-muted small">
@@ -58,9 +70,12 @@
                             <button type="submit" class="btn btn-primary">
                                 <i class="bi bi-check-lg me-2"></i>Salvar Alterações
                             </button>
-                            <a asp-action="RedefinirSenha" asp-route-id="@Model.Id" class="btn btn-outline-warning">
-                                <i class="bi bi-key me-2"></i>Redefinir Senha
-                            </a>
+                            @if (ViewBag.PodeRedefinir is true)
+                            {
+                                <a asp-action="RedefinirSenha" asp-route-id="@Model.Id" class="btn btn-outline-warning">
+                                    <i class="bi bi-key me-2"></i>Redefinir Senha
+                                </a>
+                            }
                             <a asp-action="Index" class="btn btn-outline-secondary">
                                 <i class="bi bi-arrow-left me-2"></i>Voltar
                             </a>

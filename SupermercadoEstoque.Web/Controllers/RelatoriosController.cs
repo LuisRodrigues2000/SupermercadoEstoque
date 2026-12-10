@@ -1,4 +1,5 @@
-﻿using Microsoft.AspNetCore.Authorization;
+using SupermercadoEstoque.Infrastructure.Authorization;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.EntityFrameworkCore;
@@ -13,8 +14,9 @@ namespace SupermercadoEstoque.Web.Controllers
     /// Controller responsável pelos relatórios gerenciais do sistema
     /// Fornece visões analíticas do estoque para tomada de decisão
     /// </summary>
+    // NUC-03: telas que ainda expõem custos exigem concessões adicionais.
+    // A NUC-04 separará a apresentação e as projeções financeiras.
     [Authorize]
-    [AutorizaPermissao("RELATORIOS_VISUALIZAR")]
     public class RelatoriosController : Controller
     {
         private readonly SupermercadoEstoqueDbContext _context;
@@ -30,6 +32,11 @@ namespace SupermercadoEstoque.Web.Controllers
         /// <summary>
         /// Dashboard com visão geral do estoque e KPIs principais
         /// </summary>
+        [AutorizaPermissao(CodigosPermissao.Relatorios.Estoque)]
+        [AutorizaPermissao(CodigosPermissao.Relatorios.Movimentacoes)]
+        [AutorizaPermissao(CodigosPermissao.Relatorios.Financeiro)]
+        [AutorizaPermissao(CodigosPermissao.Produtos.VerPrecoCusto)]
+        [AutorizaPermissao(CodigosPermissao.Dashboard.IndicadoresFinanceiros)]
         public async Task<IActionResult> Index()
         {
             var hoje = DateTime.Today;
@@ -134,6 +141,7 @@ namespace SupermercadoEstoque.Web.Controllers
         /// Relatório de produtos com estoque baixo ou zerado
         /// Essencial para planejamento de compras
         /// </summary>
+        [AutorizaPermissao(CodigosPermissao.Relatorios.Estoque)]
         public async Task<IActionResult> EstoqueCritico(string? categoria, string? status)
         {
             var query = _context.Produtos
@@ -195,6 +203,9 @@ namespace SupermercadoEstoque.Web.Controllers
         /// Relatório de valoração do estoque
         /// Usado para contabilidade e análise financeira
         /// </summary>
+        [AutorizaPermissao(CodigosPermissao.Relatorios.Estoque)]
+        [AutorizaPermissao(CodigosPermissao.Relatorios.Financeiro)]
+        [AutorizaPermissao(CodigosPermissao.Produtos.VerPrecoCusto)]
         public async Task<IActionResult> ValorEstoque(string? categoria, string? ordenacao)
         {
             var query = _context.Produtos
@@ -285,6 +296,9 @@ namespace SupermercadoEstoque.Web.Controllers
         /// Relatório detalhado de movimentações por período
         /// Essencial para auditoria e controle
         /// </summary>
+        [AutorizaPermissao(CodigosPermissao.Relatorios.Movimentacoes)]
+        [AutorizaPermissao(CodigosPermissao.Relatorios.Financeiro)]
+        [AutorizaPermissao(CodigosPermissao.Produtos.VerPrecoCusto)]
         public async Task<IActionResult> Movimentacoes(
             DateTime? dataInicio,
             DateTime? dataFim,
@@ -424,6 +438,9 @@ namespace SupermercadoEstoque.Web.Controllers
         /// Análise de Curva ABC - Classificação por valor de estoque
         /// Ferramenta estratégica para gestão de estoque
         /// </summary>
+        [AutorizaPermissao(CodigosPermissao.Relatorios.Estoque)]
+        [AutorizaPermissao(CodigosPermissao.Relatorios.Financeiro)]
+        [AutorizaPermissao(CodigosPermissao.Produtos.VerPrecoCusto)]
         public async Task<IActionResult> CurvaABC()
         {
             var produtos = await _context.Produtos
@@ -514,6 +531,10 @@ namespace SupermercadoEstoque.Web.Controllers
         /// Relatório de produtos parados (sem movimentação)
         /// Útil para identificar produtos para liquidação
         /// </summary>
+        [AutorizaPermissao(CodigosPermissao.Relatorios.Estoque)]
+        [AutorizaPermissao(CodigosPermissao.Relatorios.Movimentacoes)]
+        [AutorizaPermissao(CodigosPermissao.Relatorios.Financeiro)]
+        [AutorizaPermissao(CodigosPermissao.Produtos.VerPrecoCusto)]
         public async Task<IActionResult> ProdutosSemMovimentacao(int? dias)
         {
             dias ??= 30; // Padrão: 30 dias
@@ -580,6 +601,9 @@ namespace SupermercadoEstoque.Web.Controllers
         /// Histórico completo de movimentações de um produto específico
         /// Essencial para rastreabilidade e auditoria
         /// </summary>
+        [AutorizaPermissao(CodigosPermissao.Relatorios.Movimentacoes)]
+        [AutorizaPermissao(CodigosPermissao.Relatorios.Financeiro)]
+        [AutorizaPermissao(CodigosPermissao.Produtos.VerPrecoCusto)]
         public async Task<IActionResult> HistoricoProduto(int? id, DateTime? dataInicio, DateTime? dataFim)
         {
             // Carregar lista de produtos para seleção

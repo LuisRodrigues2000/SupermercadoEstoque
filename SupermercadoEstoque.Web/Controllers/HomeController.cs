@@ -1,3 +1,5 @@
+using SupermercadoEstoque.Infrastructure.Authorization;
+using SupermercadoEstoque.Web.Filters;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using SupermercadoEstoque.Infrastructure.Data;
@@ -7,8 +9,8 @@ using System.Diagnostics;
 namespace SupermercadoEstoque.Web.Controllers
 {
     /// <summary>
-    /// Controller principal da aplicaÁ„o - respons·vel pelo Dashboard e p·ginas gerais
-    /// Exibe estatÌsticas e indicadores importantes do estoque
+    /// Controller principal da aplica√ß√£o - respons√°vel pelo Dashboard e p√°ginas gerais
+    /// Exibe estat√≠sticas e indicadores importantes do estoque
     /// </summary>
     public class HomeController : Controller
     {
@@ -29,21 +31,22 @@ namespace SupermercadoEstoque.Web.Controllers
         // ================================
         /// <summary>
         /// Action principal que exibe o dashboard com indicadores de estoque
-        /// Calcula mÈtricas importantes e produtos em situaÁ„o crÌtica
+        /// Calcula m√©tricas importantes e produtos em situa√ß√£o cr√≠tica
         /// </summary>
-        /// <returns>View do dashboard com estatÌsticas</returns>
+        /// <returns>View do dashboard com estat√≠sticas</returns>
+        [AutorizaPermissao(CodigosPermissao.Dashboard.Visualizar)]
         public async Task<IActionResult> Index()
         {
             // ================================
-            // C¡LCULO DE INDICADORES (KPIs)
+            // C√ÅLCULO DE INDICADORES (KPIs)
             // ================================
 
             // Total de produtos ativos no sistema
             var totalProdutos = await _context.Produtos
                 .Where(p => p.Ativo)                    // Apenas produtos ativos
-                .CountAsync();                          // Contagem assÌncrona
+                .CountAsync();                          // Contagem ass√≠ncrona
 
-            // Produtos com estoque baixo (quantidade <= estoque mÌnimo)
+            // Produtos com estoque baixo (quantidade <= estoque m√≠nimo)
             var produtosEstoqueBaixo = await _context.Produtos
                 .Where(p => p.Ativo && p.QuantidadeEstoque <= p.EstoqueMinimo)
                 .CountAsync();
@@ -57,49 +60,49 @@ namespace SupermercadoEstoque.Web.Controllers
             // PASSAR DADOS PARA A VIEW
             // ================================
 
-            // Usar ViewBag para passar estatÌsticas para a view
-            // ViewBag È din‚mico - ideal para dados simples e espor·dicos
+            // Usar ViewBag para passar estat√≠sticas para a view
+            // ViewBag √© din√¢mico - ideal para dados simples e espor√°dicos
             ViewBag.TotalProdutos = totalProdutos;
             ViewBag.ProdutosEstoqueBaixo = produtosEstoqueBaixo;
             ViewBag.ProdutosSemEstoque = produtosSemEstoque;
 
             // ================================
-            // BUSCAR PRODUTOS EM SITUA«√O CRÕTICA
+            // BUSCAR PRODUTOS EM SITUA√á√ÉO CR√çTICA
             // ================================
 
-            // Lista de produtos que precisam de atenÁ„o imediata
-            // Limita a 10 para n„o sobrecarregar a tela
+            // Lista de produtos que precisam de aten√ß√£o imediata
+            // Limita a 10 para n√£o sobrecarregar a tela
             var produtosAlerta = await _context.Produtos
                 .Where(p => p.Ativo && p.QuantidadeEstoque <= p.EstoqueMinimo)
                 .OrderBy(p => p.QuantidadeEstoque)      // Priorizar os com menos estoque
-                .Take(10)                               // Apenas os 10 mais crÌticos
+                .Take(10)                               // Apenas os 10 mais cr√≠ticos
                 .ToListAsync();
 
-            // Retornar view passando lista de produtos crÌticos como model
+            // Retornar view passando lista de produtos cr√≠ticos como model
             return View(produtosAlerta);
         }
 
         // ================================
-        // GET: Home/Privacy - P·gina de Privacidade
+        // GET: Home/Privacy - P√°gina de Privacidade
         // ================================
         /// <summary>
-        /// Action para exibir polÌtica de privacidade
-        /// P·gina est·tica padr„o do template ASP.NET
+        /// Action para exibir pol√≠tica de privacidade
+        /// P√°gina est√°tica padr√£o do template ASP.NET
         /// </summary>
-        /// <returns>View est·tica de privacidade</returns>
+        /// <returns>View est√°tica de privacidade</returns>
         public IActionResult Privacy()
         {
             return View();
         }
 
         // ================================
-        // GET: Home/Error - P·gina de Erro
+        // GET: Home/Error - P√°gina de Erro
         // ================================
         /// <summary>
-        /// Action para tratamento de erros n„o capturados
-        /// Configurada para n„o fazer cache (dados sensÌveis)
+        /// Action para tratamento de erros n√£o capturados
+        /// Configurada para n√£o fazer cache (dados sens√≠veis)
         /// </summary>
-        /// <returns>View de erro com informaÁıes de diagnÛstico</returns>
+        /// <returns>View de erro com informa√ß√µes de diagn√≥stico</returns>
         [ResponseCache(Duration = 0, Location = ResponseCacheLocation.None, NoStore = true)]
         public IActionResult Error()
         {

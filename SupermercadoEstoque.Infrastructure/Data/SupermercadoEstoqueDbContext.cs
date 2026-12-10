@@ -1,4 +1,5 @@
-﻿using Microsoft.EntityFrameworkCore;
+using SupermercadoEstoque.Infrastructure.Authorization;
+using Microsoft.EntityFrameworkCore;
 using SupermercadoEstoque.Infrastructure.Models;
 
 namespace SupermercadoEstoque.Infrastructure.Data
@@ -127,49 +128,49 @@ namespace SupermercadoEstoque.Infrastructure.Data
             // ================================
             modelBuilder.Entity<Permissao>().HasData(
                 // Dashboard
-                new Permissao { Id = 1, Codigo = "Dashboard.Visualizar", Nome = "Visualizar Dashboard", Modulo = "Dashboard", Ordem = 1 },
-                new Permissao { Id = 2, Codigo = "Dashboard.IndicadoresFinanceiros", Nome = "Ver Indicadores Financeiros", Modulo = "Dashboard", Ordem = 2 },
+                new Permissao { Id = 1, Codigo = CodigosPermissao.Dashboard.Visualizar, Nome = "Visualizar Dashboard", Modulo = "Dashboard", Ordem = 1 },
+                new Permissao { Id = 2, Codigo = CodigosPermissao.Dashboard.IndicadoresFinanceiros, Nome = "Ver Indicadores Financeiros", Modulo = "Dashboard", Ordem = 2 },
 
                 // Produtos
-                new Permissao { Id = 3, Codigo = "Produtos.Visualizar", Nome = "Listar Produtos", Modulo = "Produtos", Ordem = 1 },
-                new Permissao { Id = 4, Codigo = "Produtos.Criar", Nome = "Cadastrar Produto", Modulo = "Produtos", Ordem = 2 },
-                new Permissao { Id = 5, Codigo = "Produtos.Editar", Nome = "Editar Produto", Modulo = "Produtos", Ordem = 3 },
-                new Permissao { Id = 6, Codigo = "Produtos.Excluir", Nome = "Excluir Produto", Modulo = "Produtos", Ordem = 4 },
-                new Permissao { Id = 7, Codigo = "Produtos.VerPrecoCusto", Nome = "Ver Preço de Custo", Modulo = "Produtos", Ordem = 5 },
+                new Permissao { Id = 3, Codigo = CodigosPermissao.Produtos.Visualizar, Nome = "Listar Produtos", Modulo = "Produtos", Ordem = 1 },
+                new Permissao { Id = 4, Codigo = CodigosPermissao.Produtos.Criar, Nome = "Cadastrar Produto", Modulo = "Produtos", Ordem = 2 },
+                new Permissao { Id = 5, Codigo = CodigosPermissao.Produtos.Editar, Nome = "Editar Produto", Modulo = "Produtos", Ordem = 3 },
+                new Permissao { Id = 6, Codigo = CodigosPermissao.Produtos.Excluir, Nome = "Excluir Produto", Modulo = "Produtos", Ordem = 4 },
+                new Permissao { Id = 7, Codigo = CodigosPermissao.Produtos.VerPrecoCusto, Nome = "Ver Preço de Custo", Modulo = "Produtos", Ordem = 5 },
 
                 // Estoque
-                new Permissao { Id = 8, Codigo = "Estoque.Visualizar", Nome = "Visualizar Estoque", Modulo = "Estoque", Ordem = 1 },
-                new Permissao { Id = 9, Codigo = "Estoque.Entrada", Nome = "Registrar Entrada", Modulo = "Estoque", Ordem = 2 },
-                new Permissao { Id = 10, Codigo = "Estoque.Saida", Nome = "Registrar Saída", Modulo = "Estoque", Ordem = 3 },
-                new Permissao { Id = 11, Codigo = "Estoque.Ajustar", Nome = "Ajustar Estoque", Modulo = "Estoque", Ordem = 4 },
+                new Permissao { Id = 8, Codigo = CodigosPermissao.Estoque.Visualizar, Nome = "Visualizar Estoque", Modulo = "Estoque", Ordem = 1 },
+                new Permissao { Id = 9, Codigo = CodigosPermissao.Estoque.Entrada, Nome = "Registrar Entrada", Modulo = "Estoque", Ordem = 2 },
+                new Permissao { Id = 10, Codigo = CodigosPermissao.Estoque.Saida, Nome = "Registrar Saída", Modulo = "Estoque", Ordem = 3 },
+                new Permissao { Id = 11, Codigo = CodigosPermissao.Estoque.Ajustar, Nome = "Ajustar Estoque", Modulo = "Estoque", Ordem = 4 },
 
                 // Movimentações
-                new Permissao { Id = 12, Codigo = "Movimentacoes.Visualizar", Nome = "Visualizar Movimentações", Modulo = "Movimentações", Ordem = 1 },
-                new Permissao { Id = 13, Codigo = "Movimentacoes.Estornar", Nome = "Estornar Movimentação", Modulo = "Movimentações", Ordem = 2 },
+                new Permissao { Id = 12, Codigo = CodigosPermissao.Movimentacoes.Visualizar, Nome = "Visualizar Movimentações", Modulo = "Movimentações", Ordem = 1 },
+                new Permissao { Id = 13, Codigo = CodigosPermissao.Movimentacoes.Estornar, Nome = "Estornar Movimentação", Modulo = "Movimentações", Ordem = 2 },
 
                 // Relatórios
-                new Permissao { Id = 14, Codigo = "Relatorios.Estoque", Nome = "Relatório de Estoque", Modulo = "Relatórios", Ordem = 1 },
-                new Permissao { Id = 15, Codigo = "Relatorios.Movimentacoes", Nome = "Relatório de Movimentações", Modulo = "Relatórios", Ordem = 2 },
-                new Permissao { Id = 16, Codigo = "Relatorios.Financeiro", Nome = "Relatório Financeiro", Modulo = "Relatórios", Ordem = 3 },
-                new Permissao { Id = 17, Codigo = "Relatorios.Exportar", Nome = "Exportar Relatórios", Modulo = "Relatórios", Ordem = 4 },
+                new Permissao { Id = 14, Codigo = CodigosPermissao.Relatorios.Estoque, Nome = "Relatório de Estoque", Modulo = "Relatórios", Ordem = 1 },
+                new Permissao { Id = 15, Codigo = CodigosPermissao.Relatorios.Movimentacoes, Nome = "Relatório de Movimentações", Modulo = "Relatórios", Ordem = 2 },
+                new Permissao { Id = 16, Codigo = CodigosPermissao.Relatorios.Financeiro, Nome = "Relatório Financeiro", Modulo = "Relatórios", Ordem = 3 },
+                new Permissao { Id = 17, Codigo = CodigosPermissao.Relatorios.Exportar, Nome = "Exportar Relatórios", Modulo = "Relatórios", Ordem = 4 },
 
                 // Usuários
-                new Permissao { Id = 18, Codigo = "Usuarios.Visualizar", Nome = "Listar Usuários", Modulo = "Usuários", Ordem = 1 },
-                new Permissao { Id = 19, Codigo = "Usuarios.Criar", Nome = "Cadastrar Usuário", Modulo = "Usuários", Ordem = 2 },
-                new Permissao { Id = 20, Codigo = "Usuarios.Editar", Nome = "Editar Usuário", Modulo = "Usuários", Ordem = 3 },
-                new Permissao { Id = 21, Codigo = "Usuarios.Desativar", Nome = "Desativar Usuário", Modulo = "Usuários", Ordem = 4 },
-                new Permissao { Id = 22, Codigo = "Usuarios.AlterarPermissoes", Nome = "Alterar Permissões", Modulo = "Usuários", Ordem = 5 },
+                new Permissao { Id = 18, Codigo = CodigosPermissao.Usuarios.Visualizar, Nome = "Listar Usuários", Modulo = "Usuários", Ordem = 1 },
+                new Permissao { Id = 19, Codigo = CodigosPermissao.Usuarios.Criar, Nome = "Cadastrar Usuário", Modulo = "Usuários", Ordem = 2 },
+                new Permissao { Id = 20, Codigo = CodigosPermissao.Usuarios.Editar, Nome = "Editar Usuário", Modulo = "Usuários", Ordem = 3 },
+                new Permissao { Id = 21, Codigo = CodigosPermissao.Usuarios.Desativar, Nome = "Desativar Usuário", Modulo = "Usuários", Ordem = 4 },
+                new Permissao { Id = 22, Codigo = CodigosPermissao.Usuarios.AlterarPermissoes, Nome = "Alterar Permissões", Modulo = "Usuários", Ordem = 5 },
 
                 // Perfis
-                new Permissao { Id = 23, Codigo = "Perfis.Visualizar", Nome = "Listar Perfis", Modulo = "Perfis", Ordem = 1 },
-                new Permissao { Id = 24, Codigo = "Perfis.Criar", Nome = "Criar Perfil", Modulo = "Perfis", Ordem = 2 },
-                new Permissao { Id = 25, Codigo = "Perfis.Editar", Nome = "Editar Perfil", Modulo = "Perfis", Ordem = 3 },
-                new Permissao { Id = 26, Codigo = "Perfis.Excluir", Nome = "Excluir Perfil", Modulo = "Perfis", Ordem = 4 },
+                new Permissao { Id = 23, Codigo = CodigosPermissao.Perfis.Visualizar, Nome = "Listar Perfis", Modulo = "Perfis", Ordem = 1 },
+                new Permissao { Id = 24, Codigo = CodigosPermissao.Perfis.Criar, Nome = "Criar Perfil", Modulo = "Perfis", Ordem = 2 },
+                new Permissao { Id = 25, Codigo = CodigosPermissao.Perfis.Editar, Nome = "Editar Perfil", Modulo = "Perfis", Ordem = 3 },
+                new Permissao { Id = 26, Codigo = CodigosPermissao.Perfis.Excluir, Nome = "Excluir Perfil", Modulo = "Perfis", Ordem = 4 },
 
                 // Configurações
-                new Permissao { Id = 27, Codigo = "Configuracoes.Acessar", Nome = "Acessar Configurações", Modulo = "Configurações", Ordem = 1 },
-                new Permissao { Id = 28, Codigo = "Configuracoes.Backup", Nome = "Backup/Restore", Modulo = "Configurações", Ordem = 2 },
-                new Permissao { Id = 29, Codigo = "Configuracoes.Logs", Nome = "Logs de Auditoria", Modulo = "Configurações", Ordem = 3 }
+                new Permissao { Id = 27, Codigo = CodigosPermissao.Configuracoes.Acessar, Nome = "Acessar Configurações", Modulo = "Configurações", Ordem = 1 },
+                new Permissao { Id = 28, Codigo = CodigosPermissao.Configuracoes.Backup, Nome = "Backup/Restore", Modulo = "Configurações", Ordem = 2 },
+                new Permissao { Id = 29, Codigo = CodigosPermissao.Configuracoes.Logs, Nome = "Logs de Auditoria", Modulo = "Configurações", Ordem = 3 }
             );
 
             // ================================

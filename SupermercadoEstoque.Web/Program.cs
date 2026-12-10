@@ -1,4 +1,4 @@
-﻿using Microsoft.AspNetCore.Authentication.Cookies;
+using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc.Authorization;
 using Microsoft.EntityFrameworkCore;
@@ -41,13 +41,7 @@ builder.Services.AddAuthentication(
 
 builder.Services.AddAuthorization();
 
-// ================================
-// CONFIGURAÇÃO DE AUTORIZAÇÃO
-// ================================
-builder.Services.AddAuthorization(options =>
-{
-    PoliticasAutorizacao.ConfigurarPoliticas(options);
-});
+// A autorização de operações usa exclusivamente o serviço central de permissões.
 
 // ================================
 // CONFIGURAÇÃO DO MVC
@@ -61,18 +55,10 @@ builder.Services.AddControllersWithViews(options =>
     options.Filters.Add<PrimeiroAcessoFilter>();
 });
 
-
-// Registra o filtro responsável pela validação
-// da troca obrigatória de senha no primeiro acesso.
+// Registro do filtro de primeiro acesso como serviço
 builder.Services.AddScoped<PrimeiroAcessoFilter>();
-
-// Registra o serviço central de permissões.
-// Sua instância será compartilhada durante a requisição.
 builder.Services.AddScoped<ServicoPermissoes>();
-
-// Vincula a interface à implementação concreta,
-// garantindo que os controllers, filtros e views
-// utilizem a mesma instância do serviço.
+// A interface e o tipo concreto compartilham a mesma instância por requisição.
 builder.Services.AddScoped<IServicoPermissoes>(services =>
     services.GetRequiredService<ServicoPermissoes>());
 
@@ -94,6 +80,8 @@ using (var scope = app.Services.CreateScope())
     {
         var logger = services.GetRequiredService<ILogger<Program>>();
         logger.LogError(ex, "Erro ao inicializar o banco de dados.");
+        // Não atender requisições com catálogo ou instalação inválidos.
+        throw;
     }
 }
 

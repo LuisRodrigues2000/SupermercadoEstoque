@@ -1,4 +1,4 @@
-﻿@model SupermercadoEstoque.Web.ViewModels.UsuarioListViewModel
+@model SupermercadoEstoque.Web.ViewModels.UsuarioListViewModel
 
 @{
     ViewData["Title"] = "Detalhes do Usuário";
@@ -20,9 +20,12 @@
             </nav>
         </div>
         <div>
-            <a href="@Url.Action("Edit", new { id = Model.Id })" class="btn btn-warning">
-                <i class="bi bi-pencil me-1"></i>Editar
-            </a>
+            @if (ViewBag.PodeEditar is true)
+            {
+                <a href="@Url.Action("Edit", new { id = Model.Id })" class="btn btn-warning">
+                    <i class="bi bi-pencil me-1"></i>Editar
+                </a>
+            }
             <a href="@Url.Action("Index")" class="btn btn-outline-secondary">
                 <i class="bi bi-arrow-left me-1"></i>Voltar
             </a>
@@ -133,13 +136,22 @@
                 </div>
                 <div class="card-body">
                     <div class="d-grid gap-2">
-                        <a href="@Url.Action("RedefinirSenha", new { id = Model.Id })" class="btn btn-outline-primary">
-                            <i class="bi bi-key me-2"></i>Redefinir Senha
-                        </a>
-
-                        @if (Model.Ativo)
+                        @if (!(ViewBag.PodeRedefinir is true) && !(ViewBag.PodeAlternar is true))
                         {
-                            <form asp-action="ToggleStatus" asp-route-id="@Model.Id" method="post">
+                            <div class="alert alert-light border mb-0 small">
+                                <i class="bi bi-shield-lock me-1"></i> Nenhuma alteração rápida disponível para esta conta.
+                            </div>
+                        }
+                        @if (ViewBag.PodeRedefinir is true)
+                        {
+                            <a href="@Url.Action("RedefinirSenha", new { id = Model.Id })" class="btn btn-outline-primary">
+                                <i class="bi bi-key me-2"></i>Redefinir Senha
+                            </a>
+                        }
+
+                        @if (ViewBag.PodeAlternar is true && Model.Ativo)
+                        {
+                            <form asp-action="AlternarStatus" asp-route-id="@Model.Id" method="post">
                                 @Html.AntiForgeryToken()
                                 <button type="submit" class="btn btn-outline-danger w-100"
                                         onclick="return confirm('Deseja desativar este usuário?');">
@@ -147,9 +159,9 @@
                                 </button>
                             </form>
                         }
-                        else
+                        else if (ViewBag.PodeAlternar is true)
                         {
-                            <form asp-action="ToggleStatus" asp-route-id="@Model.Id" method="post">
+                            <form asp-action="AlternarStatus" asp-route-id="@Model.Id" method="post">
                                 @Html.AntiForgeryToken()
                                 <button type="submit" class="btn btn-outline-success w-100"
                                         onclick="return confirm('Deseja ativar este usuário?');">

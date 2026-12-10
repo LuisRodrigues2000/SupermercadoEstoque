@@ -1,4 +1,4 @@
-﻿@model IEnumerable<SupermercadoEstoque.Web.ViewModels.UsuarioListViewModel>
+@model IEnumerable<SupermercadoEstoque.Web.ViewModels.UsuarioListViewModel>
 
 @{
     ViewData["Title"] = "Gestão de Usuários";
@@ -6,6 +6,9 @@
     var filtro = ViewBag.Filtro as string ?? "";
     var perfilIdSelecionado = ViewBag.PerfilIdSelecionado as int?;
     var ativoSelecionado = ViewBag.AtivoSelecionado as bool?;
+    var podeCriar = ViewBag.PodeCriar is true;
+    var editaveis = ViewBag.Editaveis as HashSet<int> ?? new HashSet<int>();
+    var redefiniveis = ViewBag.Redefiniveis as HashSet<int> ?? new HashSet<int>();
 }
 
 <div class="container-fluid">
@@ -22,9 +25,12 @@
                 </ol>
             </nav>
         </div>
-        <a href="@Url.Action("Create")" class="btn btn-primary">
-            <i class="bi bi-person-plus me-1"></i>Novo Usuário
-        </a>
+        @if (podeCriar)
+        {
+            <a href="@Url.Action("Create")" class="btn btn-primary">
+                <i class="bi bi-person-plus me-1"></i>Novo Usuário
+            </a>
+        }
     </div>
 
     <!-- Mensagens de Feedback -->
@@ -187,14 +193,20 @@
                                                class="btn btn-outline-info" title="Detalhes">
                                                 <i class="bi bi-eye"></i>
                                             </a>
-                                            <a href="@Url.Action("Edit", new { id = usuario.Id })"
-                                               class="btn btn-outline-warning" title="Editar">
-                                                <i class="bi bi-pencil"></i>
-                                            </a>
-                                            <a href="@Url.Action("RedefinirSenha", new { id = usuario.Id })"
-                                               class="btn btn-outline-secondary" title="Redefinir Senha">
-                                                <i class="bi bi-key"></i>
-                                            </a>
+                                            @if (editaveis.Contains(usuario.Id))
+                                            {
+                                                <a href="@Url.Action("Edit", new { id = usuario.Id })"
+                                                   class="btn btn-outline-warning" title="Editar">
+                                                    <i class="bi bi-pencil"></i>
+                                                </a>
+                                            }
+                                            @if (redefiniveis.Contains(usuario.Id))
+                                            {
+                                                <a href="@Url.Action("RedefinirSenha", new { id = usuario.Id })"
+                                                   class="btn btn-outline-secondary" title="Redefinir Senha">
+                                                    <i class="bi bi-key"></i>
+                                                </a>
+                                            }
                                         </div>
                                     </td>
                                 </tr>
@@ -214,9 +226,12 @@
                             <i class="bi bi-x-lg me-1"></i>Limpar Filtros
                         </a>
                     }
-                    <a href="@Url.Action("Create")" class="btn btn-primary">
-                        <i class="bi bi-person-plus me-1"></i>Cadastrar Usuário
-                    </a>
+                    @if (podeCriar)
+                    {
+                        <a href="@Url.Action("Create")" class="btn btn-primary">
+                            <i class="bi bi-person-plus me-1"></i>Cadastrar Usuário
+                        </a>
+                    }
                 </div>
             }
         </div>

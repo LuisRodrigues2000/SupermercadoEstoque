@@ -1,7 +1,9 @@
-﻿@model IEnumerable<SupermercadoEstoque.Infrastructure.Models.MovimentacaoEstoque>
+@inject IServicoPermissoes ServicoPermissoes
+@model IEnumerable<SupermercadoEstoque.Infrastructure.Models.MovimentacaoEstoque>
 @using SupermercadoEstoque.Infrastructure.Models.Enums
 
 @{
+    var permissoesAtuais = await ServicoPermissoes.ObterPermissoesAsync(User, Context.RequestAborted);
     ViewData["Title"] = "Movimentações de Estoque";
 }
 
@@ -20,9 +22,12 @@
             </div>
 
             <!-- Botões de ação -->
-            <a href="@Url.Action("Create", "Movimentacoes")" class="btn btn-success">
+            @if (permissoesAtuais.Contains(CodigosPermissao.Movimentacoes.Visualizar) && permissoesAtuais.Contains(CodigosPermissao.Estoque.Entrada) && permissoesAtuais.Contains(CodigosPermissao.Estoque.Saida) && permissoesAtuais.Contains(CodigosPermissao.Estoque.Ajustar) && permissoesAtuais.Contains(CodigosPermissao.Produtos.VerPrecoCusto))
+            {
+                <a href="@Url.Action("Create", "Movimentacoes")" class="btn btn-success">
                 <i class="bi bi-plus-lg me-1"></i>Nova Movimentação
             </a>
+            }
         </div>
     </div> 
 </div> 
@@ -363,9 +368,12 @@
                             Não há movimentações que correspondam aos filtros aplicados.
                         </p>
                         <div class="d-flex justify-content-center gap-2">
-                            <a href="@Url.Action("Create")" class="btn btn-success">
+                            @if (permissoesAtuais.Contains(CodigosPermissao.Movimentacoes.Visualizar) && permissoesAtuais.Contains(CodigosPermissao.Estoque.Entrada) && permissoesAtuais.Contains(CodigosPermissao.Estoque.Saida) && permissoesAtuais.Contains(CodigosPermissao.Estoque.Ajustar) && permissoesAtuais.Contains(CodigosPermissao.Produtos.VerPrecoCusto))
+                            {
+                                <a href="@Url.Action("Create")" class="btn btn-success">
                                 <i class="bi bi-plus-lg me-1"></i>Nova Movimentação
                             </a>
+                            }
                             <a href="@Url.Action("Index")" class="btn btn-outline-primary">
                                 <i class="bi bi-arrow-clockwise me-1"></i>Limpar Filtros
                             </a>

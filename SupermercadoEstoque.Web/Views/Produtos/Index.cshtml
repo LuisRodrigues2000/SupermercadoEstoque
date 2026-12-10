@@ -1,6 +1,8 @@
-﻿@model IEnumerable<SupermercadoEstoque.Infrastructure.Models.Produto>
+@inject IServicoPermissoes ServicoPermissoes
+@model IEnumerable<SupermercadoEstoque.Infrastructure.Models.Produto>
 
 @{
+    var permissoesAtuais = await ServicoPermissoes.ObterPermissoesAsync(User, Context.RequestAborted);
     ViewData["Title"] = "Gestão de Produtos";
 }
 
@@ -20,9 +22,12 @@
 
             <!-- Botão principal de ação -->
             <div>
-                <a href="@Url.Action("Create")" class="btn btn-success">
+                @if (permissoesAtuais.Contains(CodigosPermissao.Produtos.Criar) && permissoesAtuais.Contains(CodigosPermissao.Produtos.VerPrecoCusto))
+                {
+                    <a href="@Url.Action("Create")" class="btn btn-success">
                     <i class="bi bi-plus-lg me-1"></i>Novo Produto
                 </a>
+                }
             </div>
         </div>
     </div>
@@ -112,7 +117,9 @@
                 </div>
             </div>
 
-            <!-- Valor total do estoque -->
+            @if (permissoesAtuais.Contains(CodigosPermissao.Produtos.VerPrecoCusto))
+            {
+                <!-- Valor total do estoque -->
             <div class="col-md-3">
                 <div class="card border-0 bg-light">
                     <div class="card-body py-2 px-3">
@@ -126,6 +133,7 @@
                     </div>
                 </div>
             </div>
+            }
 
             <!-- Produtos ativos -->
             <div class="col-md-3">
@@ -249,9 +257,12 @@
                                                 <div class="text-success fw-semibold">
                                                     <i class="bi bi-tag me-1"></i>R$ @produto.PrecoVenda.ToString("N2")
                                                 </div>
-                                                <div class="text-muted">
+                                                @if (permissoesAtuais.Contains(CodigosPermissao.Produtos.VerPrecoCusto))
+                                                {
+                                                    <div class="text-muted">
                                                     Custo: R$ @produto.PrecoCusto.ToString("N2")
                                                 </div>
+                                                }
                                             </div>
                                         </td>
 
@@ -307,25 +318,34 @@
                                         <td class="px-4 py-3 text-center">
                                             <div class="btn-group btn-group-sm" role="group">
                                                 <!-- Visualizar -->
-                                                <a href="@Url.Action("Details", new { id = produto.Id })"
+                                                @if (permissoesAtuais.Contains(CodigosPermissao.Produtos.Visualizar) && permissoesAtuais.Contains(CodigosPermissao.Produtos.VerPrecoCusto))
+                                                {
+                                                    <a href="@Url.Action("Details", new { id = produto.Id })"
                                                    class="btn btn-outline-primary"
                                                    title="Visualizar detalhes">
                                                     <i class="bi bi-eye"></i>
                                                 </a>
+                                                }
 
                                                 <!-- Editar -->
-                                                <a href="@Url.Action("Edit", new { id = produto.Id })"
+                                                @if (permissoesAtuais.Contains(CodigosPermissao.Produtos.Editar) && permissoesAtuais.Contains(CodigosPermissao.Produtos.VerPrecoCusto))
+                                                {
+                                                    <a href="@Url.Action("Edit", new { id = produto.Id })"
                                                    class="btn btn-outline-secondary"
                                                    title="Editar produto">
                                                     <i class="bi bi-pencil"></i>
                                                 </a>
+                                                }
 
                                                 <!-- Deletar (só se não houver movimentações) -->
-                                                <a href="@Url.Action("Delete", new { id = produto.Id })"
+                                                @if (permissoesAtuais.Contains(CodigosPermissao.Produtos.Excluir) && permissoesAtuais.Contains(CodigosPermissao.Produtos.VerPrecoCusto))
+                                                {
+                                                    <a href="@Url.Action("Delete", new { id = produto.Id })"
                                                    class="btn btn-outline-danger"
                                                    title="Desativar produto">
                                                     <i class="bi bi-trash"></i>
                                                 </a>
+                                                }
                                             </div>
                                         </td>
                                     </tr>
@@ -348,9 +368,12 @@
                             Não há produtos cadastrados que correspondam aos filtros aplicados.
                         </p>
                         <div class="d-flex justify-content-center gap-2">
-                            <a href="@Url.Action("Create")" class="btn btn-success">
+                            @if (permissoesAtuais.Contains(CodigosPermissao.Produtos.Criar) && permissoesAtuais.Contains(CodigosPermissao.Produtos.VerPrecoCusto))
+                            {
+                                <a href="@Url.Action("Create")" class="btn btn-success">
                                 <i class="bi bi-plus-lg me-1"></i>Cadastrar Primeiro Produto
                             </a>
+                            }
                             <a href="@Url.Action("Index")" class="btn btn-outline-primary">
                                 <i class="bi bi-arrow-clockwise me-1"></i>Limpar Filtros
                             </a>

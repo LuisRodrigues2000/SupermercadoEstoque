@@ -1,3 +1,4 @@
+using SupermercadoEstoque.Infrastructure.Authorization;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -59,7 +60,8 @@ namespace SupermercadoEstoque.Web.Authorization
 
             // Mantém a comparação exata já utilizada no layout e no filtro.
             // Não armazena grants em cache entre requisições nem converte códigos legados.
-            return new HashSet<string>(codigos, StringComparer.Ordinal);
+            var oficiais = CodigosPermissao.ObterCatalogo().Values.ToHashSet(StringComparer.Ordinal);
+            return new HashSet<string>(codigos.Where(oficiais.Contains), StringComparer.Ordinal);
         }
 
         /// <inheritdoc />

@@ -1,4 +1,4 @@
-﻿@model SupermercadoEstoque.Web.ViewModels.RedefinirSenhaViewModel
+@model SupermercadoEstoque.Web.ViewModels.RedefinirSenhaViewModel
 @{
     ViewData["Title"] = "Redefinir Senha";
 }
@@ -18,7 +18,7 @@
                         <strong>E-mail:</strong> @Model.Email
                     </div>
 
-                    <form asp-action="RedefinirSenha" method="post">
+                    <form asp-action="RedefinirSenha" asp-route-id="@Model.Id" method="post">
                         <input type="hidden" asp-for="Id" />
                         <input type="hidden" asp-for="Nome" />
                         <input type="hidden" asp-for="Email" />
@@ -41,9 +41,8 @@
                         </div>
 
                         <div class="mb-4">
-                            <div class="form-check">
-                                <input asp-for="ForcarTrocaSenha" class="form-check-input" />
-                                <label asp-for="ForcarTrocaSenha" class="form-check-label"></label>
+                            <div class="alert alert-info small mb-0">
+                                <i class="bi bi-shield-check me-1"></i> O titular deverá trocar a senha no próximo acesso. As sessões anteriores serão revogadas.
                             </div>
                         </div>
 

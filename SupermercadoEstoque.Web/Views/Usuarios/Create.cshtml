@@ -1,4 +1,4 @@
-﻿@model SupermercadoEstoque.Web.ViewModels.CriarUsuarioViewModel
+@model SupermercadoEstoque.Web.ViewModels.CriarUsuarioViewModel
 @{
     ViewData["Title"] = "Novo Usuário";
 }
@@ -52,10 +52,18 @@
                         </div>
 
                         <div class="mb-4">
-                            <div class="form-check form-switch">
-                                <input asp-for="Ativo" class="form-check-input" />
-                                <label asp-for="Ativo" class="form-check-label"></label>
-                            </div>
+                            @if (ViewBag.PodeStatus is true)
+                            {
+                                <div class="form-check form-switch">
+                                    <input asp-for="Ativo" class="form-check-input" />
+                                    <label asp-for="Ativo" class="form-check-label"></label>
+                                </div>
+                            }
+                            else
+                            {
+                                <input type="hidden" asp-for="Ativo" />
+                                <div class="form-text"><i class="bi bi-lock me-1"></i>Status protegido ou sem autorização para alterá-lo.</div>
+                            }
                         </div>
 
                         <div class="alert alert-info small">

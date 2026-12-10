@@ -1,4 +1,5 @@
-﻿using Microsoft.AspNetCore.Authorization;
+using SupermercadoEstoque.Infrastructure.Authorization;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.EntityFrameworkCore;
@@ -38,7 +39,7 @@ namespace SupermercadoEstoque.Web.Controllers
         /// <param name="dataInicio">Filtro por data inicial</param>
         /// <param name="dataFim">Filtro por data final</param>
         /// <returns>View com lista de movimentações filtradas</returns>
-        [AutorizaPermissao("MOVIMENTACOES_VISUALIZAR")]
+        [AutorizaPermissao(CodigosPermissao.Movimentacoes.Visualizar)]
         public async Task<IActionResult> Index(
             int? produtoId,
             TipoMovimentacao? tipo,
@@ -114,11 +115,11 @@ namespace SupermercadoEstoque.Web.Controllers
         /// <returns>View com formulário</returns>
 
         [HttpGet]
-        [AutorizaPermissao("MOVIMENTACOES_VISUALIZAR")]
-        [AutorizaPermissao("Estoque.Entrada")]
-        [AutorizaPermissao("Estoque.Saida")]
-        [AutorizaPermissao("Estoque.Ajustar")]
-        [AutorizaPermissao("Produtos.VerPrecoCusto")]
+        [AutorizaPermissao(CodigosPermissao.Movimentacoes.Visualizar)]
+        [AutorizaPermissao(CodigosPermissao.Estoque.Entrada)]
+        [AutorizaPermissao(CodigosPermissao.Estoque.Saida)]
+        [AutorizaPermissao(CodigosPermissao.Estoque.Ajustar)]
+        [AutorizaPermissao(CodigosPermissao.Produtos.VerPrecoCusto)]
         public async Task<IActionResult> Create(int? produtoId)
         {
             var viewModel = new MovimentacaoEstoqueViewModel();
@@ -152,11 +153,11 @@ namespace SupermercadoEstoque.Web.Controllers
         /// <returns>Redirect para Index se sucesso, View com erros caso contrário</returns>
         [HttpPost]
         [ValidateAntiForgeryToken]
-        [AutorizaPermissao("MOVIMENTACOES_VISUALIZAR")]
-        [AutorizaPermissao("Estoque.Entrada")]
-        [AutorizaPermissao("Estoque.Saida")]
-        [AutorizaPermissao("Estoque.Ajustar")]
-        [AutorizaPermissao("Produtos.VerPrecoCusto")]
+        [AutorizaPermissao(CodigosPermissao.Movimentacoes.Visualizar)]
+        [AutorizaPermissao(CodigosPermissao.Estoque.Entrada)]
+        [AutorizaPermissao(CodigosPermissao.Estoque.Saida)]
+        [AutorizaPermissao(CodigosPermissao.Estoque.Ajustar)]
+        [AutorizaPermissao(CodigosPermissao.Produtos.VerPrecoCusto)]
         public async Task<IActionResult> Create(MovimentacaoEstoqueViewModel viewModel)
         {
             // ================================
@@ -329,7 +330,7 @@ namespace SupermercadoEstoque.Web.Controllers
         /// </summary>
         /// <param name="id">ID da movimentação</param>
         /// <returns>View com detalhes ou NotFound</returns>
-        [AutorizaPermissao("MOVIMENTACOES_VISUALIZAR")]
+        [AutorizaPermissao(CodigosPermissao.Movimentacoes.Visualizar)]
         public async Task<IActionResult> Details(int? id)
         {
             if (id == null)
@@ -359,7 +360,12 @@ namespace SupermercadoEstoque.Web.Controllers
         /// <param name="id">ID do produto</param>
         /// <returns>JSON com dados do produto</returns>
         [HttpGet]
-        [AutorizaPermissao("MOVIMENTACOES_VISUALIZAR", "MOVIMENTACOES_ENTRADA", "MOVIMENTACOES_SAIDA")]
+        // O JSON contém custo: usa os mesmos requisitos do formulário de movimentação.
+        [AutorizaPermissao(CodigosPermissao.Movimentacoes.Visualizar)]
+        [AutorizaPermissao(CodigosPermissao.Estoque.Entrada)]
+        [AutorizaPermissao(CodigosPermissao.Estoque.Saida)]
+        [AutorizaPermissao(CodigosPermissao.Estoque.Ajustar)]
+        [AutorizaPermissao(CodigosPermissao.Produtos.VerPrecoCusto)]
         public async Task<IActionResult> GetProdutoInfo(int id)
         {
             var produto = await _context.Produtos

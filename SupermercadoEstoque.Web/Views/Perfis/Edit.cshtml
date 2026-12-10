@@ -1,4 +1,4 @@
-﻿@model SupermercadoEstoque.Web.ViewModels.Perfis.PerfilFormViewModel
+@model SupermercadoEstoque.Web.ViewModels.Perfis.PerfilFormViewModel
 
 @{
     ViewData["Title"] = "Editar Perfil";
@@ -23,13 +23,21 @@
 {
     <div class="alert alert-warning">
         <i class="bi bi-info-circle me-2"></i>
-        Este é um perfil de sistema. O nome não pode ser alterado, mas você pode modificar as permissões.
+        Este é um perfil de sistema. O nome permanece reservado. As permissões exibidas respeitam o limite de delegação do usuário conectado.
     </div>
 }
 
+@* A inativação é permitida em perfis editáveis e revoga as sessões vinculadas. *@
+<div class="alert alert-light border small" role="status">
+    <i class="bi bi-info-circle me-2"></i>
+    Salvar alterações revoga as sessões dos usuários deste perfil. Se o perfil ficar inativo,
+    todos os usuários vinculados perderão o acesso até sua reativação e um novo login.
+    Nenhuma conta será excluída.
+</div>
+
 <div class="card shadow-sm">
     <div class="card-body">
-        <form asp-action="Edit" method="post">
+        <form asp-action="Edit" asp-route-id="@Model.Id" method="post">
             <input type="hidden" asp-for="Id" />
 
             @await Html.PartialAsync("_Form", Model)
